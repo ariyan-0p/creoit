@@ -58,11 +58,11 @@ export const team: TeamMember[] = [
     craft: ["Social Media", "Content Calendars", "Community"],
   },
   {
-    id: "sushant-mehnlode",
-    name: "Sushant Balveersingh Mehnlode",
+    id: "sushant-mehndole",
+    name: "Sushant Mehndole",
     role: "Video Editor",
     bio: "Cuts raw footage into films and reels with rhythm: the edit that makes people stop scrolling and watch.",
-    photo: "/images/people/sushant-mehnlode.jpg",
+    photo: "/images/people/sushant-mehndole.jpg",
     craft: ["Video Editing", "Reels & Films", "Motion"],
   },
   {
