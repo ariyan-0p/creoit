@@ -1,20 +1,23 @@
 /**
  * Clients — content/clients.ts
  *
- * Powers the "Trusted by" strip on the home page. Add real clients here and the
- * strip appears; while this list is empty it stays hidden on the live site (in
- * development it shows clearly marked placeholders so the layout can be previewed).
+ * Powers the "Brands" wall on the home page. Add real clients here and the wall appears; while this list is empty it stays hidden
+ * on the live site (in development it shows clearly marked sample brands so the layout can be previewed).
  *
  * For each client:
- *   name  — shown as text if there is no logo, and used as the logo's alt text
+ *   name  — shown as a big wordmark if there is no logo, and used as the logo's alt text
  *   logo  — optional path under /public, e.g. "/images/clients/acme.svg"
  *           (use a single-colour logo on a transparent background; SVG or PNG)
- *   href  — optional link to their site
+ *   tag   — optional short line of what we did for them, e.g. "Branding · Events"
+ *   year  — optional year we started working together
+ *   href  — optional link (their site, or the case study on /work)
  */
 
 export interface Client {
   name: string;
   logo?: string;
+  tag?: string;
+  year?: number;
   href?: string;
 }
 

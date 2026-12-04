@@ -2,7 +2,7 @@ import { Hero } from "@/components/home/Hero";
 import { ServicePicker } from "@/components/home/ServicePicker";
 import { Packages } from "@/components/home/Packages";
 import { EndToEnd } from "@/components/home/EndToEnd";
-import { TrustedBy } from "@/components/home/TrustedBy";
+import { Brands } from "@/components/home/Brands";
 import { Lenses } from "@/components/home/Lenses";
 import { Team } from "@/components/home/Team";
 import { Work } from "@/components/home/Work";
@@ -18,7 +18,7 @@ export default function HomePage() {
       <ServicePicker />
       <Packages />
       <EndToEnd />
-      <TrustedBy />
+      <Brands />
       <Lenses />
       <Team />
       <Work />
