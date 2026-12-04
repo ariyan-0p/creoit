@@ -340,3 +340,14 @@ html.menu-open {
 :root {
   --footer-h: max(100svh, 40rem);
 }
+
+/* ---------- Off-screen sections do not animate (see PausePaint) ---------- */
+[data-off],
+[data-off] * {
+  animation-play-state: paused !important;
+}
+
+/* ---------- Touch screens: drop the decorative loops that sit inside blurred or filtered groups ---------- */
+@media (hover: none) and (pointer: coarse) {
+  .lp-bk { animation: none !important; }
+}

@@ -20,7 +20,10 @@ function detect() {
   if (detected || typeof window === "undefined") return;
   detected = true;
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  // a phone or tablet in the hand: touch-only screens get the lighter paint whatever the core count says
+  const handheld = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
   const weak =
+    handheld ||
     (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4) ||
     (nav.deviceMemory && nav.deviceMemory <= 4) ||
     nav.connection?.saveData === true;

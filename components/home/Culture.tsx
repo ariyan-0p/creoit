@@ -19,7 +19,11 @@ export function Culture() {
       const x = gsap.quickSetter(track.current, "x", "px");
       let pos = 0;
       let boost = 0;
+      let visible = true;
+      const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { rootMargin: "100px" });
+      io.observe(track.current);
       const tick = () => {
+        if (!visible) return;
         const v = lenis ? Math.abs(lenis.velocity) : 0;
         boost += (Math.min(v, 40) * 0.35 - boost) * 0.08;
         pos -= 0.9 + boost;
@@ -28,7 +32,10 @@ export function Culture() {
         x(pos);
       };
       gsap.ticker.add(tick);
-      return () => gsap.ticker.remove(tick);
+      return () => {
+        io.disconnect();
+        gsap.ticker.remove(tick);
+      };
     },
     { dependencies: [lenis] }
   );

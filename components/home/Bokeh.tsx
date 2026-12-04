@@ -77,7 +77,9 @@ export function Bokeh({ className }: { className?: string }) {
     if (!el) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const handheld = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    // a phone draws these soft discs at 1x (they are blurry anyway) and at half the frame rate
+    const dpr = handheld ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     const renderer = new Renderer({ alpha: true, dpr, antialias: false, premultipliedAlpha: true });
     const gl = renderer.gl;
     gl.clearColor(0, 0, 0, 0);
@@ -134,8 +136,10 @@ export function Bokeh({ className }: { className?: string }) {
     const mouse = { x: 0, y: 0 };
     const t0 = performance.now();
 
+    let n = 0;
     const tick = () => {
       if (!visible || document.hidden) return;
+      if (handheld && n++ % 2) return;
       const t = (performance.now() - t0) / 1000;
       // Without a pointer (touch / idle) the lens wanders on its own.
       const tx = pointer.moved ? pointer.nx : Math.sin(t * 0.45) * 0.55;

@@ -5,6 +5,7 @@ import { Preloader } from "./Preloader";
 import { Cursor } from "./Cursor";
 import { Nav } from "./Nav";
 import { Footer } from "./Footer";
+import { PausePaint } from "./PausePaint";
 
 /**
  * Shell — persistent chrome. <main> sits above a fixed footer and carries a
@@ -16,6 +17,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <style>{`@keyframes pl-failsafe{to{visibility:hidden}}#preloader{animation:pl-failsafe 0s 12s forwards}`}</style>
       <Preloader />
       <Cursor />
+      <PausePaint />
       <Nav />
       <main
         id="main"

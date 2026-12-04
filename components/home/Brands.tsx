@@ -109,13 +109,28 @@ export function Brands() {
           row.addEventListener("pointerleave", () => (hover = -1));
         });
         const lean = gsap.quickTo(".br-wall", "--lean", { duration: 0.6, ease: "power3.out" });
+        // nothing moves while the wall is off screen
+        let active = false;
         const tick = () => {
+          if (!active) return;
           boost *= 0.93;
           tweens.forEach((t, i) => t.timeScale(gsap.utils.interpolate(t.timeScale(), hover === i ? 0.1 : 1 + boost, 0.08)));
           lean(boost);
         };
         gsap.ticker.add(tick);
-        const st = ScrollTrigger.create({ trigger: root.current, start: "top bottom", end: "bottom top", onUpdate: (s) => (boost = Math.min(5, Math.abs(s.getVelocity()) / 450)) });
+        tweens.forEach((t) => t.pause());
+        const st = ScrollTrigger.create({
+          trigger: root.current,
+          start: "top bottom",
+          end: "bottom top",
+          onToggle: (self) => {
+            active = self.isActive;
+            tweens.forEach((t) => (active ? t.resume() : t.pause()));
+          },
+          onUpdate: (s) => (boost = Math.min(5, Math.abs(s.getVelocity()) / 450)),
+        });
+        active = st.isActive;
+        if (active) tweens.forEach((t) => t.resume());
         return () => {
           gsap.ticker.remove(tick);
           st.kill();
@@ -158,7 +173,7 @@ export function Brands() {
         </div>
 
         {/* the wall: three rows, each going its own way */}
-        <div className="br-wall mt-[clamp(2.5rem,5vw,4.5rem)] space-y-4 [mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)] md:space-y-5" aria-label="Our brands">
+        <div className="br-wall relative mt-[clamp(2.5rem,5vw,4.5rem)] space-y-4 [@media(hover:hover)]:[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)] md:space-y-5" aria-label="Our brands">
           {rowsOf.map((row, r) => (
             <div key={r} className={`br-row br-scroll overflow-x-auto motion-reduce:snap-x ${r === 2 ? "max-md:hidden" : ""}`}>
               <div className="br-track flex w-max will-change-transform">
@@ -172,6 +187,9 @@ export function Brands() {
               </div>
             </div>
           ))}
+          {/* touch screens: the same edge fade, drawn as two gradients (a mask on moving content is repainted every frame on a phone) */}
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 hidden w-[6%] bg-gradient-to-r from-paper to-transparent [@media(hover:none)]:block" />
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 hidden w-[6%] bg-gradient-to-l from-paper to-transparent [@media(hover:none)]:block" />
         </div>
 
         <div className="mt-[clamp(2.5rem,5vw,4rem)] flex flex-wrap items-center justify-between gap-5 px-[var(--pad)]">

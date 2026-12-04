@@ -21,6 +21,8 @@ export function useLenis() {
 
 export default function SmoothScrollProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
+    // the address bar sliding away resizes the window on a phone; without this every such resize re-measures the whole page
+    ScrollTrigger.config({ ignoreMobileResize: true });
     initPerf((fn) => {
       gsap.ticker.add(fn);
       return () => gsap.ticker.remove(fn);
@@ -39,7 +41,8 @@ export default function SmoothScrollProvider({ children }: { children: ReactNode
 
     const tick = (time: number) => instance.raf(time * 1000);
     gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    // on a phone, never make tweens "catch up" after a hitch: that stacks work on a frame that is already late
+    if (!window.matchMedia("(hover: none) and (pointer: coarse)").matches) gsap.ticker.lagSmoothing(0);
 
     lenisStore.set(instance);
     (window as unknown as { __lenis?: Lenis }).__lenis = instance;

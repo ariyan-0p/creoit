@@ -167,7 +167,7 @@ export function EndToEnd() {
         @media (prefers-reduced-motion:reduce){.ee-ico{animation:none}}
       `}</style>
       <div aria-hidden className="ee-dots pointer-events-none absolute inset-0" />
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[46rem] w-[60rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal/25 blur-[150px]" />
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[46rem] w-[60rem] -translate-x-1/2 -translate-y-1/2 [background:radial-gradient(closest-side,rgba(106,61,255,0.30),transparent)]" />
 
       <h2 id="ee-title" className="sr-only">
         End to end, or anywhere in between: brand, content, performance and digital

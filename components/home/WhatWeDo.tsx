@@ -249,7 +249,9 @@ export function WhatWeDo() {
 
   // the things we do under the active discipline flash at the side of its name, one at a time
   useEffect(() => {
-    const id = window.setInterval(() => setKw((k) => k + 1), 700);
+    // the flashing words are only shown from md up; on a phone do not re-render the section every 0.7s for nothing
+    if (window.matchMedia("(max-width: 767.98px)").matches) return;
+    const id = window.setInterval(() => document.visibilityState === "visible" && setKw((k) => k + 1), 700);
     return () => window.clearInterval(id);
   }, [active]);
 
@@ -276,7 +278,7 @@ export function WhatWeDo() {
         [data-on=true] .ws-kw{opacity:1;transform:none}
         @media (prefers-reduced-motion:reduce){.lp-bk,.ws-fade{animation:none}}
       `}</style>
-      <div aria-hidden className="pointer-events-none absolute -left-[10%] top-[18%] h-[34rem] w-[34rem] rounded-full bg-signal/25 blur-[150px]" />
+      <div aria-hidden className="pointer-events-none absolute -left-[10%] top-[18%] h-[34rem] w-[34rem] [background:radial-gradient(closest-side,rgba(106,61,255,0.30),transparent)]" />
 
       <div className="relative px-[var(--pad)]">
         <div className="ws-head flex flex-wrap items-end justify-between gap-6">

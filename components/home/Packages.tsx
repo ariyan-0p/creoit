@@ -336,8 +336,8 @@ export function Packages() {
     <section ref={root} id="packages" data-nav="dark" aria-labelledby="pg-title" className="relative z-10 -mt-8 overflow-hidden rounded-t-[1.75rem] bg-ink text-paper">
       <style>{`.pg-scroll::-webkit-scrollbar{display:none}.pg-step{opacity:.4;transition:opacity .4s}.pg-step.on{opacity:1}.pg-faint{background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:16px 16px}`}</style>
       <div aria-hidden className="pg-faint pointer-events-none absolute inset-0" />
-      <div aria-hidden className="pointer-events-none absolute -left-[20%] top-[8%] h-[38rem] w-[38rem] rounded-full bg-signal/25 blur-[140px]" />
-      <div aria-hidden className="pointer-events-none absolute -right-[15%] top-[48%] h-[34rem] w-[34rem] rounded-full bg-lilac/15 blur-[140px]" />
+      <div aria-hidden className="pointer-events-none absolute -left-[20%] top-[8%] h-[38rem] w-[38rem] [background:radial-gradient(closest-side,rgba(106,61,255,0.30),transparent)]" />
+      <div aria-hidden className="pointer-events-none absolute -right-[15%] top-[48%] h-[34rem] w-[34rem] [background:radial-gradient(closest-side,rgba(164,139,255,0.2),transparent)]" />
 
       <div className="relative px-[var(--pad)] pb-[clamp(5rem,10vw,9rem)] pt-[clamp(4.5rem,9vw,8.5rem)]">
         <div className="pg-head max-w-[52rem]">

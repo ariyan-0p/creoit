@@ -97,8 +97,12 @@ export function Hero() {
     window.addEventListener("resize", markDirty);
 
     const t0 = performance.now();
+    // on a phone the lens is repainted at half rate: the sweep is slow, the eye cannot tell, the GPU can
+    const handheld = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    let n = 0;
     const frame = () => {
       if (!on || window.scrollY > window.innerHeight * 1.1 || document.hidden) return;
+      if (handheld && n++ % 2) return;
       if (dirty) {
         measure();
         dirty = false;
