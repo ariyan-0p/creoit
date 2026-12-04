@@ -212,7 +212,7 @@ export function ServicePicker() {
         </h2>
 
         <div className={`relative grid gap-10 transition-[grid-template-columns] duration-[900ms] ease-[var(--ease)] lg:gap-0 ${listOpen ? "lg:grid-cols-[minmax(0,1fr)_25.5rem]" : "lg:grid-cols-[minmax(0,1fr)_0px]"}`}>
-          <ul className="mx-auto grid w-full max-w-[46rem] grid-cols-4 gap-x-3 gap-y-12 sm:gap-x-6 lg:gap-y-14" aria-label="Services">
+          <ul className="grid w-full grid-cols-4 gap-x-3 gap-y-12 sm:gap-x-6 lg:gap-y-14" aria-label="Services">
             {offerings.map((o) => {
               const on = picked.includes(o.id);
               return (
