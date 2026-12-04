@@ -3,13 +3,14 @@
 /**
  * Packages — the monthly retainers, straight after the service picker.
  *
- * A dark page slides up over the white one. Three package cards stand side by side (a swipeable row on a phone): each shows
- * its price counting up, then "your month at a glance" as a row of little tiles that light up one by one (one tile per reel,
- * per carousel, per story), then what is included. A light follows the pointer across each card. Under them sit the Meta ads
- * add-on and the full rate card for single services. The data lives in content/packages.ts (from the retainer PDF).
+ * A dark page slides up over the white one. On a desktop the packages are a presentation: the section pins to the screen and
+ * scrolling slides the packages across one at a time, snapping to each. The one in focus is sharp and large, the others sit
+ * beside it small and blurred; when a package takes focus its price counts up and "your month at a glance" lights up tile by
+ * tile (one tile per reel, per carousel, per story). A giant ghost of its name drifts behind. On a phone the packages are a
+ * swipeable row. Under them sit the Meta ads add-on and the rate card for single services. The data lives in content/packages.ts.
  */
 
-import { useRef, type PointerEvent } from "react";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
@@ -41,8 +42,10 @@ function Count({ to, money, className }: { to: number; money?: boolean; classNam
 }
 
 /** one row of "what you get each month": a tile for every reel, carousel or story */
-function Tiles({ n, kind, extra = 0 }: { n: number; kind: "reel" | "post" | "story"; extra?: number }) {
-  const shape = kind === "reel" ? "h-[1.15rem] w-[0.7rem] rounded-[3px]" : kind === "post" ? "h-[0.95rem] w-[0.95rem] rounded-[3px]" : "h-[0.85rem] w-[0.85rem] rounded-full";
+function Tiles({ n, kind, extra = 0, big }: { n: number; kind: "reel" | "post" | "story"; extra?: number; big?: boolean }) {
+  const shape = big
+    ? kind === "reel" ? "h-[1.3rem] w-[0.8rem] rounded-[3px]" : kind === "post" ? "h-[1.05rem] w-[1.05rem] rounded-[3px]" : "h-[0.8rem] w-[0.8rem] rounded-full"
+    : kind === "reel" ? "h-[1.15rem] w-[0.7rem] rounded-[3px]" : kind === "post" ? "h-[0.95rem] w-[0.95rem] rounded-[3px]" : "h-[0.85rem] w-[0.85rem] rounded-full";
   return (
     <span className="mt-3 flex flex-wrap items-end gap-1.5" aria-hidden>
       {Array.from({ length: n }, (_, i) => (
@@ -52,6 +55,81 @@ function Tiles({ n, kind, extra = 0 }: { n: number; kind: "reel" | "post" | "sto
         <i key={`x${i}`} className={`pg-tile block border border-dashed border-lilac/50 ${shape}`} />
       ))}
     </span>
+  );
+}
+
+/** one package as a slide of the presentation (desktop) */
+function Slide({ p, i }: { p: Pack; i: number }) {
+  const mid = i === 1;
+  const stat = (to: number | null, label: string, node: ReactNode, shown?: string) => (
+    <div>
+      <p className="flex items-baseline gap-3">
+        {to !== null ? <span data-count={to} className="display text-[2.2rem] leading-none text-paper">{to}</span> : <span className="display text-[2.2rem] leading-none text-paper">{shown}</span>}
+        <span className="mono text-[0.66rem] text-paper/65">{label}</span>
+      </p>
+      {node}
+    </div>
+  );
+  return (
+    <li className="pg-slide w-[56vw] shrink-0 will-change-transform" style={{ transformOrigin: "50% 50%" }}>
+      <article
+        className={`relative grid h-[clamp(34rem,68svh,43rem)] grid-cols-[0.92fr_1.08fr] overflow-hidden rounded-[2.2rem] border ${
+          mid ? "border-signal/70 bg-gradient-to-br from-signal/[0.32] via-[#1a0d3a] to-ink shadow-[0_40px_120px_-30px_rgba(106,61,255,0.85)]" : "border-paper/14 bg-gradient-to-br from-paper/[0.09] via-ink-2 to-ink"
+        }`}
+      >
+        <div className="flex min-h-0 flex-col justify-between p-[clamp(1.6rem,2.6vw,2.8rem)]">
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <p className="mono text-lilac">Package {p.no}</p>
+              <span className={`mono rounded-full border px-3 py-1 text-[0.6rem] ${mid ? "border-lilac/60 bg-lilac/15 text-paper" : "border-paper/20 text-paper/70"}`}>{p.tag}</span>
+            </div>
+            <h3 className="display pg-name mt-4 text-[clamp(2.6rem,4.4vw,4.8rem)] leading-[0.92] text-paper">{p.name}</h3>
+            <p className="serif-i mt-2 text-[1.25rem] leading-tight text-lilac">{p.line}</p>
+            <p className="mt-5 flex items-baseline gap-2">
+              <span data-count={p.price} data-money className="display text-[clamp(2.2rem,3.2vw,3.4rem)] leading-none text-paper">{inr(p.price)}</span>
+              <span className="mono text-[0.7rem] text-paper/60">/ month</span>
+            </p>
+          </div>
+          <div>
+            <p className="mono mb-4 flex items-center gap-2 text-[0.62rem] text-paper/55">
+              <i className="rec" /> Your month at a glance
+            </p>
+            <div className="grid gap-4">
+              {stat(p.reels, "HQ reels", <Tiles n={p.reels} kind="reel" big />)}
+              {stat(p.carousels, "Carousels / posters", <Tiles n={p.carousels} kind="post" big />)}
+              {stat(null, "Stories", <Tiles n={p.stories} kind="story" extra={p.storiesMax ? p.storiesMax - p.stories : 0} big />, p.storiesLabel)}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex min-h-0 flex-col border-l border-paper/12 bg-paper/[0.035] p-[clamp(1.6rem,2.6vw,2.8rem)]">
+          <p className="mono text-[0.62rem] text-paper/55">What is included, every month</p>
+          <ul className="mt-3 flex-1">
+            {p.perks.map((x) => (
+              <li key={x.k} className="pg-perk flex gap-3 border-b border-paper/10 py-[0.6rem] last:border-b-0">
+                <span aria-hidden className={`mono mt-[0.1rem] grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.7rem] leading-none ${x.on === false ? "border border-paper/25 text-paper/40" : "bg-lilac text-ink"}`}>
+                  {x.on === false ? "–" : "✓"}
+                </span>
+                <span className="min-w-0">
+                  <span className={`mono block text-[0.64rem] ${x.on === false ? "text-paper/45" : "text-paper"}`}>{x.k}</span>
+                  <span className={`mt-0.5 block text-[0.8rem] leading-snug ${x.on === false ? "text-paper/40" : "text-paper/70"}`}>{x.v}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link
+            href="/contact"
+            data-cursor="Talk"
+            className={`mono mt-4 flex items-center justify-between gap-3 rounded-full px-6 py-4 text-[0.74rem] transition-[background-color,color,transform] duration-300 hover:-translate-y-0.5 ${
+              mid ? "bg-paper text-ink hover:bg-lilac" : "border border-paper/30 text-paper hover:border-paper hover:bg-paper hover:text-ink"
+            }`}
+          >
+            Discuss {p.name}
+            <span aria-hidden>→</span>
+          </Link>
+        </div>
+      </article>
+    </li>
   );
 }
 
@@ -154,6 +232,7 @@ function Card({ p, mid }: { p: Pack; mid: boolean }) {
 
 export function Packages() {
   const root = useRef<HTMLElement>(null);
+  const go = useRef<(i: number) => void>(() => {});
 
   useGSAP(
     () => {
@@ -179,9 +258,83 @@ export function Packages() {
     { scope: root }
   );
 
+  /** the presentation: pinned, the track slides across one package at a time, the others sit beside it small and blurred */
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+        const stage = root.current?.querySelector<HTMLElement>(".pg-stage");
+        if (!stage) return;
+        const track = stage.querySelector<HTMLElement>(".pg-track")!;
+        const slides = gsap.utils.toArray<HTMLElement>(".pg-slide", stage);
+        const ghosts = gsap.utils.toArray<HTMLElement>(".pg-ghost", stage);
+        const steps = gsap.utils.toArray<HTMLElement>(".pg-step", stage);
+        const bar = stage.querySelector<HTMLElement>(".pg-bar")!;
+        const n = slides.length;
+        const pitch = () => slides[1].offsetLeft - slides[0].offsetLeft;
+        let active = -1;
+
+        /** a package takes the stage: its name rises, its numbers count, its tiles and lines light up */
+        const reveal = (i: number) => {
+          const sl = slides[i];
+          gsap.fromTo(sl.querySelector(".pg-name"), { yPercent: 45, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.9, ease: "expo.out", overwrite: true });
+          sl.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => {
+            const to = Number(el.dataset.count);
+            const money = el.hasAttribute("data-money");
+            const o = { v: 0 };
+            gsap.to(o, { v: to, duration: 1.4, ease: "expo.out", overwrite: true, onUpdate: () => (el.textContent = money ? inr(Math.round(o.v)) : String(Math.round(o.v))) });
+          });
+          gsap.fromTo(sl.querySelectorAll(".pg-tile"), { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, stagger: 0.03, delay: 0.15, ease: "back.out(2.4)", overwrite: true });
+          gsap.fromTo(sl.querySelectorAll(".pg-perk"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.07, delay: 0.2, ease: "power3.out", overwrite: true });
+        };
+
+        /** p runs 0..n-1: how far along the track we are. The nearer a package is to the middle, the sharper and larger it gets. */
+        const apply = (p: number) => {
+          slides.forEach((sl, i) => {
+            const f = Math.max(0, 1 - Math.abs(p - i));
+            gsap.set(sl, { scale: 0.8 + 0.2 * f, opacity: 0.45 + 0.55 * f, filter: `blur(${((1 - f) * 7).toFixed(2)}px)`, rotateY: (i - p) * -9, z: -120 * (1 - f) });
+            gsap.set(ghosts[i], { opacity: 0.16 * f, xPercent: (i - p) * -14 });
+          });
+          gsap.set(bar, { scaleX: p / (n - 1) });
+          const a = Math.round(p);
+          if (a !== active) {
+            active = a;
+            steps.forEach((st, i) => st.classList.toggle("on", i === a));
+            reveal(a);
+          }
+        };
+        apply(0);
+
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: stage,
+            start: "top top",
+            end: () => `+=${Math.round((n - 1) * window.innerHeight * 0.95)}`,
+            pin: true,
+            scrub: 0.6,
+            snap: { snapTo: 1 / (n - 1), duration: { min: 0.3, max: 0.8 }, delay: 0.06, ease: "power2.inOut" },
+            invalidateOnRefresh: true,
+          },
+          onUpdate: () => apply(tl.progress() * (n - 1)),
+        });
+        tl.to(track, { x: () => -(n - 1) * pitch() }, 0);
+
+        go.current = (i) => {
+          const st = tl.scrollTrigger;
+          if (st) window.scrollTo({ top: st.start + (i / (n - 1)) * (st.end - st.start), behavior: "smooth" });
+        };
+        return () => {
+          go.current = () => {};
+        };
+      });
+    },
+    { scope: root }
+  );
+
   return (
     <section ref={root} id="packages" data-nav="dark" aria-labelledby="pg-title" className="relative z-10 -mt-8 overflow-hidden rounded-t-[1.75rem] bg-ink text-paper">
-      <style>{`.pg-scroll::-webkit-scrollbar{display:none}.pg-faint{background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:16px 16px}`}</style>
+      <style>{`.pg-scroll::-webkit-scrollbar{display:none}.pg-step{opacity:.4;transition:opacity .4s}.pg-step.on{opacity:1}.pg-faint{background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:16px 16px}`}</style>
       <div aria-hidden className="pg-faint pointer-events-none absolute inset-0" />
       <div aria-hidden className="pointer-events-none absolute -left-[20%] top-[8%] h-[38rem] w-[38rem] rounded-full bg-signal/25 blur-[140px]" />
       <div aria-hidden className="pointer-events-none absolute -right-[15%] top-[48%] h-[34rem] w-[34rem] rounded-full bg-lilac/15 blur-[140px]" />
@@ -197,9 +350,49 @@ export function Packages() {
           <p className="mt-5 max-w-[34rem] text-[1.02rem] leading-snug text-paper/65">Content, creative and digital marketing on a monthly retainer. Pick the rhythm that fits your brand; every package comes with reporting, meetings and complimentary Google SEO.</p>
         </div>
 
-        {/* the three cards (a swipeable row on a phone) */}
+        {/* desktop: the presentation (pinned, slides across one package at a time) */}
+        <div className="-mx-[var(--pad)] mt-[clamp(1.5rem,3vw,2.5rem)] hidden lg:block">
+        <div className="pg-stage relative h-svh w-full overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-[35%] flex justify-center overflow-hidden">
+            {packages.map((p, i) => (
+              <span key={p.id} className="pg-ghost display absolute bottom-0 whitespace-nowrap text-[clamp(10rem,24vw,26rem)] leading-[0.8] text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.9)]" style={{ opacity: i === 0 ? 0.16 : 0 }}>
+                {p.name}
+              </span>
+            ))}
+          </div>
+
+          {/* top bar: where you are in the presentation */}
+          <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-6 px-[var(--pad)] pt-[5.4rem]">
+            <p className="mono text-[0.66rem] text-paper/55">Scroll to move through the packages</p>
+            <div className="w-[min(34rem,50vw)]">
+              <ul className="flex justify-between">
+                {packages.map((p, i) => (
+                  <li key={p.id}>
+                    <button type="button" onClick={() => go.current(i)} className={`pg-step mono flex items-center gap-2 text-[0.68rem] text-paper ${i === 0 ? "on" : ""}`}>
+                      <span className="text-lilac">{p.no}</span> {p.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="relative mt-3 h-px bg-paper/15">
+                <span className="pg-bar absolute inset-y-0 left-0 w-full origin-left bg-lilac" style={{ transform: "scaleX(0)" }} />
+              </div>
+            </div>
+          </div>
+
+          <div className="relative flex h-full items-center pt-16" style={{ perspective: "1600px" }}>
+            <ul className="pg-track flex items-center gap-[3vw] pl-[22vw] pr-[22vw]" aria-label="Monthly packages">
+              {packages.map((p, i) => (
+                <Slide key={p.id} p={p} i={i} />
+              ))}
+            </ul>
+          </div>
+        </div>
+        </div>
+
+        {/* phones: a swipeable row */}
         <ul
-          className="pg-scroll -mx-[var(--pad)] mt-[clamp(2.5rem,5vw,4.5rem)] flex snap-x snap-mandatory gap-4 overflow-x-auto px-[var(--pad)] pb-6 [perspective:1400px] lg:mx-0 lg:grid lg:grid-cols-3 lg:items-stretch lg:gap-6 lg:overflow-visible lg:px-0 lg:pb-0 lg:pt-6"
+          className="pg-scroll lg:hidden -mx-[var(--pad)] mt-[clamp(2.5rem,5vw,4.5rem)] flex snap-x snap-mandatory gap-4 overflow-x-auto px-[var(--pad)] pb-6 [perspective:1400px]"
           aria-label="Monthly packages"
         >
           {packages.map((p, i) => (
