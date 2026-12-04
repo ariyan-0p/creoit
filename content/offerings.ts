@@ -1,7 +1,7 @@
 /**
  * Offerings — content/offerings.ts
  *
- * The individual things a visitor can add to their list on the home page ("Pick what you need").
+ * The individual things a visitor can add to their list on the home page ("Pick what you need"). Each id is also the key of its pixel icon in content/pixelIcons.ts.
  * They sit under the six service groups in content/services.ts. The first four are what the page
  * teases before you scroll, so keep the most-asked-for ones at the top. Titles stay under 40
  * characters: they are sent with the enquiry.
@@ -29,9 +29,6 @@ export const offerings: Offering[] = [
   { id: "website-development", title: "Website Development", group: "Digital", blurb: "A site that works as hard as your best salesperson." },
   { id: "seo", title: "SEO", group: "Digital", blurb: "Get found by the people who are looking for you." },
   { id: "event-marketing", title: "Event Marketing", group: "Experiences", blurb: "Events people talk about long after they are over." },
-  { id: "brand-activations", title: "Brand Activations", group: "Experiences", blurb: "Bring the brand into the real world, where people can feel it." },
   { id: "influencer-marketing", title: "Influencer Marketing", group: "Experiences", blurb: "The right voices, saying the right thing, to the right crowd." },
   { id: "artist-management", title: "Artist Management", group: "Experiences", blurb: "Bookings, brand and growth for artists and performers." },
-  { id: "marketing-strategy", title: "Marketing Strategy", group: "Growth", blurb: "A clear plan that compounds over time instead of adding noise." },
-  { id: "brand-consulting", title: "Brand Consulting", group: "Growth", blurb: "A sharp outside view when you need to decide what is next." },
 ];
