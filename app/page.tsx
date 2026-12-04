@@ -3,7 +3,7 @@ import { ServicePicker } from "@/components/home/ServicePicker";
 import { Packages } from "@/components/home/Packages";
 import { EndToEnd } from "@/components/home/EndToEnd";
 import { Brands } from "@/components/home/Brands";
-import { Lenses } from "@/components/home/Lenses";
+import { WhatWeDo } from "@/components/home/WhatWeDo";
 import { Team } from "@/components/home/Team";
 import { Work } from "@/components/home/Work";
 import { Globe } from "@/components/home/Globe";
@@ -19,7 +19,7 @@ export default function HomePage() {
       <Packages />
       <EndToEnd />
       <Brands />
-      <Lenses />
+      <WhatWeDo />
       <Team />
       <Work />
       <Globe />
