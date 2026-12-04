@@ -18,6 +18,8 @@ import { PIXEL_ICONS } from "@/content/pixelIcons";
 
 const TEASED = 4;
 type Step = "list" | "form" | "sent";
+type Chosen = Offering & { qty: number };
+const MAX_QTY = 99;
 
 const field =
   "w-full border-0 border-b border-ink/25 bg-transparent px-0 py-3 text-[1rem] text-ink placeholder:text-ink/35 transition-colors duration-500 focus:border-signal focus:outline-none";
@@ -48,9 +50,34 @@ function PixelIcon({ name, className }: { name: string; className?: string }) {
   );
 }
 
+/** a minus, the number, a plus: minus at one removes it */
+function Stepper({ qty, title, onChange, hidden, small }: { qty: number; title: string; onChange: (delta: number) => void; hidden?: boolean; small?: boolean }) {
+  const btn = `grid place-items-center rounded-full border border-ink/20 bg-paper text-ink transition-colors hover:border-signal hover:text-signal ${small ? "h-6 w-6" : "h-7 w-7"}`;
+  return (
+    <span
+      aria-hidden={hidden}
+      className={`flex items-center gap-2 transition-[opacity,transform] duration-300 ${hidden ? "pointer-events-none -translate-y-1 opacity-0" : "opacity-100"}`}
+    >
+      <button type="button" tabIndex={hidden ? -1 : 0} onClick={() => onChange(-1)} aria-label={qty <= 1 ? `Remove ${title}` : `One less ${title}`} className={btn}>
+        <span aria-hidden className="text-[1rem] leading-none">
+          −
+        </span>
+      </button>
+      <span aria-live="polite" className="mono min-w-[1.4rem] text-center text-ink">
+        {qty}
+      </span>
+      <button type="button" tabIndex={hidden ? -1 : 0} onClick={() => onChange(1)} disabled={qty >= MAX_QTY} aria-label={`One more ${title}`} className={`${btn} disabled:opacity-40`}>
+        <span aria-hidden className="text-[1rem] leading-none">
+          +
+        </span>
+      </button>
+    </span>
+  );
+}
+
 export function ServicePicker() {
   const root = useRef<HTMLElement>(null);
-  const [picked, setPicked] = useState<string[]>([]);
+  const [items, setItems] = useState<{ id: string; qty: number }[]>([]);
   const [step, setStep] = useState<Step>("list");
   const [sheet, setSheet] = useState(false); // the list as a bottom sheet on a phone
   const [barOn, setBarOn] = useState(false); // the phone bar shows only while this section is on screen
@@ -58,7 +85,8 @@ export function ServicePicker() {
   const [error, setError] = useState("");
   const [opened] = useState(() => Date.now());
 
-  const chosen = picked.map((id) => offerings.find((o) => o.id === id)!).filter(Boolean);
+  const chosen: Chosen[] = items.map((it) => ({ ...offerings.find((o) => o.id === it.id)!, qty: it.qty })).filter((o) => o.id);
+  const qtyOf = (id: string) => items.find((i) => i.id === id)?.qty ?? 0;
   const listOpen = chosen.length > 0 || step !== "list"; // the list stays out of sight until the first thing is added
 
   useGSAP(
@@ -127,15 +155,25 @@ export function ServicePicker() {
     });
   };
 
-  const toggle = (o: Offering, el: HTMLElement) => {
-    if (picked.includes(o.id)) {
-      setPicked(picked.filter((id) => id !== o.id));
-      return;
-    }
+  /** + or - on a service (minus at one takes it out of the list) */
+  const change = (id: string, delta: number) => {
+    setItems((cur) =>
+      cur.flatMap((i) => {
+        if (i.id !== id) return [i];
+        const q = Math.min(MAX_QTY, i.qty + delta);
+        return q > 0 ? [{ ...i, qty: q }] : [];
+      })
+    );
+  };
+
+  /** pressing an app icon: the first press adds it (the shutter clicks and a light flies to the list), every press after adds one more */
+  const press = (o: Offering, el: HTMLElement) => {
     click(el);
-    fly(el);
-    setPicked([...picked, o.id]);
-    if (step === "sent") setStep("list");
+    if (qtyOf(o.id) === 0) {
+      fly(el);
+      setItems([...items, { id: o.id, qty: 1 }]);
+      if (step === "sent") setStep("list");
+    } else change(o.id, 1);
   };
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -148,7 +186,7 @@ export function ServicePicker() {
     setError("");
     setSending(true);
     try {
-      const titles = chosen.map((o) => o.title);
+      const titles = chosen.map((o) => (o.qty > 1 ? `${o.title} x${o.qty}` : o.title));
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -167,7 +205,7 @@ export function ServicePicker() {
       const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (res.ok && out.ok) {
         setStep("sent");
-        setPicked([]);
+        setItems([]);
       } else setError(out.error ?? "Something went wrong. Please try again, or email team@creoit.in.");
     } catch {
       setError("We couldn't reach the server. Please try again, or email team@creoit.in.");
@@ -182,7 +220,8 @@ export function ServicePicker() {
       step={step}
       sending={sending}
       error={error}
-      onRemove={(id) => setPicked(picked.filter((x) => x !== id))}
+      onChange={change}
+      onRemove={(id) => setItems(items.filter((x) => x.id !== id))}
       onStep={(s) => {
         setError("");
         setStep(s);
@@ -214,38 +253,42 @@ export function ServicePicker() {
         <div className={`relative grid gap-10 transition-[grid-template-columns] duration-[900ms] ease-[var(--ease)] lg:gap-0 ${listOpen ? "lg:grid-cols-[minmax(0,1fr)_25.5rem]" : "lg:grid-cols-[minmax(0,1fr)_0px]"}`}>
           <ul className="grid w-full grid-cols-4 gap-x-3 gap-y-12 sm:gap-x-6 lg:gap-y-14" aria-label="Services">
             {offerings.map((o) => {
-              const on = picked.includes(o.id);
+              const qty = qtyOf(o.id);
+              const on = qty > 0;
               return (
                 <li key={o.id} className="pk-app flex justify-center">
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={`${on ? "Remove" : "Add"} ${o.title} ${on ? "from" : "to"} your list`}
-                    title={`${o.title}: ${o.blurb}`}
-                    onClick={(e) => toggle(o, e.currentTarget.querySelector<HTMLElement>(".pk-tile")!)}
-                    className="pk-btn group flex w-full max-w-[7.5rem] flex-col items-center gap-3 text-center"
-                  >
-                    {/* the app icon: a soft rounded square with the pixel icon inside */}
-                    <span
-                      className={`pk-tile relative grid aspect-square w-[clamp(3.9rem,5.4vw,5.4rem)] place-items-center rounded-[28%] border transition-[background-color,color,border-color,box-shadow,transform] duration-300 group-hover:-translate-y-1 ${
-                        on
-                          ? "border-ink bg-ink text-paper shadow-[0_14px_26px_-12px_rgba(10,10,11,0.65)]"
-                          : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink shadow-[0_10px_24px_-14px_rgba(40,20,90,0.55)] group-hover:border-signal/50 group-hover:shadow-[0_16px_30px_-14px_rgba(106,61,255,0.6)]"
-                      }`}
+                  <div className="pk-btn group flex w-full max-w-[7.5rem] flex-col items-center gap-3 text-center">
+                    <button
+                      type="button"
+                      title={`${o.title}: ${o.blurb}`}
+                      aria-label={on ? `Add one more ${o.title} (${qty} in your list)` : `Add ${o.title} to your list`}
+                      onClick={(e) => press(o, e.currentTarget.querySelector<HTMLElement>(".pk-tile")!)}
+                      className="flex flex-col items-center gap-3 text-center"
                     >
-                      <PixelIcon name={o.id} className="pk-ico h-[48%] w-[48%]" />
-                      {/* the add / added badge, like the corner of an app on a home screen */}
+                      {/* the app icon: a soft rounded square with the pixel icon inside */}
                       <span
-                        aria-hidden
-                        className={`mono absolute -right-1.5 -top-1.5 grid h-[1.45rem] w-[1.45rem] place-items-center rounded-full border text-[0.8rem] leading-none transition-colors duration-300 ${
-                          on ? "border-signal bg-signal text-paper" : "border-ink/15 bg-paper text-ink/70 shadow-sm group-hover:border-signal group-hover:text-signal"
+                        className={`pk-tile relative grid aspect-square w-[clamp(3.9rem,5.4vw,5.4rem)] place-items-center rounded-[28%] border transition-[background-color,color,border-color,box-shadow,transform] duration-300 group-hover:-translate-y-1 ${
+                          on
+                            ? "border-ink bg-ink text-paper shadow-[0_14px_26px_-12px_rgba(10,10,11,0.65)]"
+                            : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink shadow-[0_10px_24px_-14px_rgba(40,20,90,0.55)] group-hover:border-signal/50 group-hover:shadow-[0_16px_30px_-14px_rgba(106,61,255,0.6)]"
                         }`}
                       >
-                        {on ? "✓" : "+"}
+                        <PixelIcon name={o.id} className="pk-ico h-[48%] w-[48%]" />
+                        {/* the badge: a plus to add, then how many you have, like the corner of an app on a home screen */}
+                        <span
+                          aria-hidden
+                          className={`mono absolute -right-1.5 -top-1.5 grid h-[1.45rem] min-w-[1.45rem] place-items-center rounded-full border px-1 text-[0.8rem] leading-none transition-colors duration-300 ${
+                            on ? "border-signal bg-signal text-paper" : "border-ink/15 bg-paper text-ink/70 shadow-sm group-hover:border-signal group-hover:text-signal"
+                          }`}
+                        >
+                          {on ? qty : "+"}
+                        </span>
                       </span>
-                    </span>
-                    <span className="mono max-w-full text-[0.62rem] leading-[1.35] tracking-[0.1em] text-ink/75 sm:text-[0.66rem]">{o.title}</span>
-                  </button>
+                      <span className="mono max-w-full text-[0.62rem] leading-[1.35] tracking-[0.1em] text-ink/75 sm:text-[0.66rem]">{o.title}</span>
+                    </button>
+                    {/* plus and minus, like a product in a basket (its room is kept so rows never jump) */}
+                    <Stepper qty={qty} title={o.title} onChange={(d) => change(o.id, d)} hidden={!on} />
+                  </div>
                 </li>
               );
             })}
@@ -294,15 +337,17 @@ function Panel({
   step,
   sending,
   error,
+  onChange,
   onRemove,
   onStep,
   onSubmit,
   onClose,
 }: {
-  chosen: Offering[];
+  chosen: Chosen[];
   step: Step;
   sending: boolean;
   error: string;
+  onChange: (id: string, delta: number) => void;
   onRemove: (id: string) => void;
   onStep: (s: Step) => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
@@ -338,7 +383,7 @@ function Panel({
       ) : step === "form" ? (
         <form onSubmit={onSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4" data-lenis-prevent>
-            <p className="mono mb-4 text-ink/55">{chosen.map((o) => o.title).join(" · ")}</p>
+            <p className="mono mb-4 text-ink/55">{chosen.map((o) => (o.qty > 1 ? `${o.title} x${o.qty}` : o.title)).join(" · ")}</p>
             <label className="block">
               <span className="mono text-ink/60">Your name *</span>
               <input name="name" type="text" autoComplete="name" placeholder="Full name" className={field} />
@@ -386,6 +431,9 @@ function Panel({
                 <span className="min-w-0 flex-1">
                   <span className="mono block text-ink/45">{o.group}</span>
                   <span className="display block truncate text-[1.05rem] leading-tight">{o.title}</span>
+                  <span className="mt-2 block">
+                    <Stepper qty={o.qty} title={o.title} onChange={(d) => onChange(o.id, d)} small />
+                  </span>
                 </span>
                 <button type="button" onClick={() => onRemove(o.id)} aria-label={`Remove ${o.title}`} className="grid h-8 w-8 shrink-0 place-items-center border border-ink/20 text-ink/60 transition-colors hover:border-signal hover:text-signal">
                   ✕
