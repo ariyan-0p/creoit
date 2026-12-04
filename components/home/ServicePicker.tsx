@@ -3,23 +3,24 @@
 /**
  * ServicePicker — "Pick what you need", the first white page to slide up over the hero.
  *
- * It starts low on the screen with a gently lens-curved top edge, already showing a row of four
- * services (the tease). Each service is a small viewfinder tile with a pixel icon. Tapping one is
- * like pressing a camera's shutter: an aperture snaps over the tile, the tile flips to ink, and a
- * small light flies into the list. The list sits beside the tiles (a bar and a sheet on a phone)
- * and its Enquire button sends the whole list through /api/contact. Scrolling brings in the rest.
+ * It works like a store (think Blinkit or Amazon): a rail of ten categories on the left, the services of the chosen
+ * category as product cards beside it, each with its scope, its price and an Add button that turns into a plus and minus.
+ * A search box looks across all of them. What you add lands in a list that slides in on the right (a bar and a sheet on a
+ * phone), and its Enquire button sends the whole list through /api/contact. Nothing is charged on the site.
+ * The data lives in content/catalogue.ts.
  */
 
 import { useRef, useState, type FormEvent } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
-import { offerings, type Offering } from "@/content/offerings";
+import { catalogue, categories, byId, priceLabel, type CatalogueItem } from "@/content/catalogue";
 import { PixelIcon } from "@/components/ui/PixelIcon";
 
-const TEASED = 4;
 type Step = "list" | "form" | "sent";
-type Chosen = Offering & { qty: number };
+type Chosen = CatalogueItem & { qty: number };
 const MAX_QTY = 99;
+const catOf = (id: string) => categories.find((c) => c.id === id)!;
+const modeNote = { Fixed: "Fixed price", From: "Final fee confirmed", Quote: "Scoped quote" } as const;
 
 const field =
   "w-full border-0 border-b border-ink/25 bg-transparent px-0 py-3 text-[1rem] text-ink placeholder:text-ink/35 transition-colors duration-500 focus:border-signal focus:outline-none";
@@ -59,27 +60,23 @@ export function ServicePicker() {
   const [error, setError] = useState("");
   const [opened] = useState(() => Date.now());
 
-  const chosen: Chosen[] = items.map((it) => ({ ...offerings.find((o) => o.id === it.id)!, qty: it.qty })).filter((o) => o.id);
+  const [cat, setCat] = useState(categories[0].id);
+  const [query, setQuery] = useState("");
+
+  const chosen: Chosen[] = items.flatMap((it) => {
+    const o = byId(it.id);
+    return o ? [{ ...o, qty: it.qty }] : [];
+  });
   const qtyOf = (id: string) => items.find((i) => i.id === id)?.qty ?? 0;
   const listOpen = chosen.length > 0 || step !== "list"; // the list stays out of sight until the first thing is added
+  const q = query.trim().toLowerCase();
+  const shown = q
+    ? catalogue.filter((i) => `${i.title} ${i.scope} ${catOf(i.cat).name}`.toLowerCase().includes(q))
+    : catalogue.filter((i) => i.cat === cat);
+  const active = catOf(cat);
 
   useGSAP(
     () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        // the apps pop in one after another; the first four are the tease and arrive as the page loads
-        gsap.utils.toArray<HTMLElement>(".pk-app").forEach((t, i) => {
-          gsap.from(t, {
-            opacity: 0,
-            scale: 0.55,
-            y: 26,
-            duration: 0.9,
-            delay: i < TEASED ? 0.5 + i * 0.09 : (i % TEASED) * 0.06,
-            ease: "back.out(1.8)",
-            scrollTrigger: { trigger: t, start: "top 96%", once: true },
-          });
-        });
-      });
       ScrollTrigger.create({ trigger: root.current, start: "top 45%", end: "bottom 35%", onToggle: (s) => setBarOn(s.isActive) });
     },
     { scope: root }
@@ -140,11 +137,11 @@ export function ServicePicker() {
     );
   };
 
-  /** pressing an app icon: the first press adds it (the shutter clicks and a light flies to the list), every press after adds one more */
-  const press = (o: Offering, el: HTMLElement) => {
-    click(el);
+  /** the Add button: the shutter clicks on the card's icon and a light flies to the list; adding again adds one more */
+  const press = (o: CatalogueItem, tile: HTMLElement) => {
+    click(tile);
     if (qtyOf(o.id) === 0) {
-      fly(el);
+      fly(tile);
       setItems([...items, { id: o.id, qty: 1 }]);
       if (step === "sent") setStep("list");
     } else change(o.id, 1);
@@ -210,10 +207,13 @@ export function ServicePicker() {
       <style>{`
         @keyframes pk-in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
         @keyframes pk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+        @keyframes pk-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
         .pk-item{animation:pk-in .5s var(--ease) both}
-        .pk-btn:hover .pk-ico{animation:pk-bob .7s steps(2,end) infinite}
+        .pk-card{animation:pk-rise .55s var(--ease) both}
+        .pk-rail::-webkit-scrollbar{display:none}
+        .pk-card:hover .pk-ico{animation:pk-bob .7s steps(2,end) infinite}
                 .pk-dots{background-image:radial-gradient(rgba(10,10,11,.09) 1px,transparent 1.2px);background-size:14px 14px}
-        @media (prefers-reduced-motion:reduce){.pk-item,.pk-btn:hover .pk-ico{animation:none}}
+        @media (prefers-reduced-motion:reduce){.pk-item,.pk-card,.pk-card:hover .pk-ico{animation:none}}
       `}</style>
 
       {/* the white page: a lens-curved top edge, sliding up over the hero */}
@@ -224,51 +224,123 @@ export function ServicePicker() {
           Pick what you need
         </h2>
 
-        <div className={`relative grid gap-10 transition-[grid-template-columns] duration-[900ms] ease-[var(--ease)] lg:gap-0 ${listOpen ? "lg:grid-cols-[minmax(0,1fr)_25.5rem]" : "lg:grid-cols-[minmax(0,1fr)_0px]"}`}>
-          <ul className="grid w-full grid-cols-4 gap-x-3 gap-y-12 sm:gap-x-6 lg:gap-y-14" aria-label="Services">
-            {offerings.map((o) => {
-              const qty = qtyOf(o.id);
-              const on = qty > 0;
-              return (
-                <li key={o.id} className="pk-app flex justify-center">
-                  <div className="pk-btn group flex w-full max-w-[7.5rem] flex-col items-center gap-3 text-center">
+        <div className={`relative grid grid-cols-[minmax(0,1fr)] gap-8 transition-[grid-template-columns] duration-[900ms] ease-[var(--ease)] lg:gap-0 ${listOpen ? "lg:grid-cols-[13.5rem_minmax(0,1fr)_25.5rem]" : "lg:grid-cols-[13.5rem_minmax(0,1fr)_0px]"}`}>
+          {/* the categories: a rail on a desktop, a row of small apps on a phone */}
+          <nav aria-label="Categories" className="lg:sticky lg:top-[6rem] lg:self-start lg:pr-8">
+            <ul className="pk-rail -mx-[var(--pad)] flex gap-2 overflow-x-auto px-[var(--pad)] pb-2 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:pb-0">
+              {categories.map((c) => {
+                const on = !q && c.id === cat;
+                const n = catalogue.filter((i) => i.cat === c.id).length;
+                return (
+                  <li key={c.id} className="shrink-0">
                     <button
                       type="button"
-                      title={`${o.title}: ${o.blurb}`}
-                      aria-label={on ? `Add one more ${o.title} (${qty} in your list)` : `Add ${o.title} to your list`}
-                      onClick={(e) => press(o, e.currentTarget.querySelector<HTMLElement>(".pk-tile")!)}
-                      className="flex flex-col items-center gap-3 text-center"
+                      aria-pressed={on}
+                      onClick={() => {
+                        setQuery("");
+                        setCat(c.id);
+                      }}
+                      className={`group flex items-center gap-3 rounded-[1.1rem] border px-3 py-2.5 text-left transition-colors duration-300 max-lg:flex-col max-lg:gap-1.5 max-lg:border-transparent max-lg:px-2 max-lg:py-1.5 lg:w-full ${
+                        on ? "border-ink bg-ink text-paper max-lg:bg-transparent max-lg:text-ink" : "border-transparent text-ink/80 hover:border-ink/12 hover:bg-ink/[0.04]"
+                      }`}
                     >
-                      {/* the app icon: a soft rounded square with the pixel icon inside */}
                       <span
-                        className={`pk-tile relative grid aspect-square w-[clamp(3.9rem,5.4vw,5.4rem)] place-items-center rounded-[28%] border transition-[background-color,color,border-color,box-shadow,transform] duration-300 group-hover:-translate-y-1 ${
-                          on
-                            ? "border-ink bg-ink text-paper shadow-[0_14px_26px_-12px_rgba(10,10,11,0.65)]"
-                            : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink shadow-[0_10px_24px_-14px_rgba(40,20,90,0.55)] group-hover:border-signal/50 group-hover:shadow-[0_16px_30px_-14px_rgba(106,61,255,0.6)]"
+                        className={`grid h-10 w-10 shrink-0 place-items-center rounded-[28%] border transition-colors duration-300 max-lg:h-12 max-lg:w-12 ${
+                          on ? "border-signal bg-signal text-paper lg:border-paper/20 lg:bg-paper/10" : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink"
                         }`}
                       >
-                        <PixelIcon name={o.id} className="pk-ico h-[48%] w-[48%]" />
-                        {/* the badge: a plus to add, then how many you have, like the corner of an app on a home screen */}
-                        <span
-                          aria-hidden
-                          className={`mono absolute -right-1.5 -top-1.5 grid h-[1.45rem] min-w-[1.45rem] place-items-center rounded-full border px-1 text-[0.8rem] leading-none transition-colors duration-300 ${
-                            on ? "border-signal bg-signal text-paper" : "border-ink/15 bg-paper text-ink/70 shadow-sm group-hover:border-signal group-hover:text-signal"
-                          }`}
-                        >
-                          {on ? qty : "+"}
+                        <PixelIcon name={c.icon} className="h-[52%] w-[52%]" />
+                      </span>
+                      <span className="min-w-0 flex-1 max-lg:flex-none">
+                        <span className="mono block text-[0.66rem] leading-[1.3] tracking-[0.08em] max-lg:text-center max-lg:text-[0.6rem]">
+                          <span className="lg:hidden">{c.short}</span>
+                          <span className="max-lg:hidden">{c.name}</span>
                         </span>
                       </span>
-                      <span className="mono max-w-full text-[0.62rem] leading-[1.35] tracking-[0.1em] text-ink/75 sm:text-[0.66rem]">{o.title}</span>
+                      <span className={`mono text-[0.62rem] max-lg:hidden ${on ? "text-paper/60" : "text-ink/40"}`}>{n}</span>
                     </button>
-                    {/* plus and minus, like a product in a basket (its room is kept so rows never jump) */}
-                    <Stepper qty={qty} title={o.title} onChange={(d) => change(o.id, d)} hidden={!on} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
 
-          {/* the list: beside the tiles, following you down the page */}
+          <div className="min-w-0 lg:min-h-[34rem]">
+            {/* a search across everything, then the name of the aisle */}
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+              <div>
+                <p className="mono text-signal">{q ? "Search" : "Pick what you need"}</p>
+                <h3 className="display mt-1 text-[clamp(1.5rem,2.4vw,2.2rem)] leading-[1]">{q ? `${shown.length} found` : active.name}</h3>
+                {!q && <p className="mt-2 max-w-[34rem] text-[0.95rem] leading-snug text-ink/60">{active.blurb}</p>}
+              </div>
+              <label className="relative block w-full sm:w-[17rem]">
+                <span className="sr-only">Search services</span>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={`Search ${catalogue.length} services`}
+                  className="w-full rounded-full border border-ink/15 bg-paper px-5 py-3 text-[0.92rem] text-ink placeholder:text-ink/40 transition-colors focus:border-signal focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <ul key={q ? `q:${q}` : cat} className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${listOpen ? "" : "xl:grid-cols-3"}`} aria-label={q ? "Search results" : active.name}>
+              {shown.length === 0 && <li className="col-span-full py-10 text-[0.98rem] text-ink/55">Nothing matches that. Try another word, or tell us what you need in the enquiry.</li>}
+              {shown.map((o, n) => {
+                const qty = qtyOf(o.id);
+                const on = qty > 0;
+                const p = priceLabel(o);
+                return (
+                  <li key={o.id} className="pk-card" style={{ animationDelay: `${Math.min(n, 9) * 45}ms` }}>
+                    <div
+                      className={`flex h-full flex-col rounded-[1.4rem] border p-4 transition-[border-color,box-shadow,background-color] duration-300 ${
+                        on ? "border-ink bg-ink/[0.03] shadow-[0_18px_34px_-22px_rgba(10,10,11,0.55)]" : "border-ink/12 bg-paper hover:border-signal/45 hover:shadow-[0_18px_34px_-22px_rgba(106,61,255,0.55)]"
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <span
+                          className={`pk-tile relative grid h-12 w-12 shrink-0 place-items-center rounded-[28%] border transition-colors duration-300 ${
+                            on ? "border-ink bg-ink text-paper" : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink"
+                          }`}
+                        >
+                          <PixelIcon name={catOf(o.cat).icon} className="pk-ico h-[52%] w-[52%]" />
+                          {on && <span className="mono absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[0.7rem] leading-none text-paper">{qty}</span>}
+                        </span>
+                        <span className="min-w-0">
+                          {q && <span className="mono block text-[0.6rem] text-ink/45">{catOf(o.cat).short}</span>}
+                          <span className="display block text-[1.12rem] leading-[1.1]">{o.title}</span>
+                        </span>
+                      </div>
+                      <p className="mt-3 flex-1 text-[0.86rem] leading-snug text-ink/60">{o.scope}</p>
+                      <div className="mt-4 flex items-end justify-between gap-3">
+                        <div>
+                          {p.prefix && <span className="mono block text-[0.6rem] text-ink/45">{p.prefix}</span>}
+                          <span className="display text-[1.35rem] leading-none">{p.amount}</span>
+                          <span className="mono ml-1 text-[0.62rem] text-ink/50">/ {p.unit}</span>
+                          <span className="mono mt-1 block text-[0.58rem] text-ink/40">{modeNote[o.mode]}</span>
+                        </div>
+                        {on ? (
+                          <Stepper qty={qty} title={o.title} onChange={(d) => change(o.id, d)} />
+                        ) : (
+                          <button
+                            type="button"
+                            aria-label={`Add ${o.title} to your list`}
+                            onClick={(e) => press(o, e.currentTarget.closest("li")!.querySelector<HTMLElement>(".pk-tile")!)}
+                            className="mono flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-[0.7rem] text-paper transition-colors hover:bg-signal"
+                          >
+                            Add <span aria-hidden>+</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* the list: beside the store, following you down the page */}
           <aside aria-label="Your list" aria-hidden={!listOpen} inert={!listOpen} className="hidden self-start overflow-hidden lg:sticky lg:top-[6rem] lg:block">
             <div className={`w-[25.5rem] pl-14 transition-[opacity,transform] duration-[800ms] ease-[var(--ease)] ${listOpen ? "translate-x-0 opacity-100 delay-150" : "translate-x-12 opacity-0"}`}>{panel}</div>
           </aside>
@@ -398,15 +470,18 @@ function Panel({
       ) : (
         <>
           <ul className="min-h-[7rem] flex-1 overflow-y-auto px-5 py-3" data-lenis-prevent aria-live="polite">
-            {chosen.length === 0 && <li className="py-6 text-[0.95rem] leading-snug text-ink/50">Nothing here yet. Press any tile and it lands in this list.</li>}
+            {chosen.length === 0 && <li className="py-6 text-[0.95rem] leading-snug text-ink/50">Nothing here yet. Press Add on any service and it lands in this list.</li>}
             {chosen.map((o) => (
               <li key={o.id} className="pk-item flex items-center gap-3 border-b border-ink/10 py-3 last:border-b-0">
-                <PixelIcon name={o.id} className="h-7 w-7 shrink-0 text-ink" />
+                <PixelIcon name={catOf(o.cat).icon} className="h-7 w-7 shrink-0 text-ink" />
                 <span className="min-w-0 flex-1">
-                  <span className="mono block text-ink/45">{o.group}</span>
+                  <span className="mono block text-ink/45">{catOf(o.cat).short}</span>
                   <span className="display block truncate text-[1.05rem] leading-tight">{o.title}</span>
-                  <span className="mt-2 block">
+                  <span className="mt-2 flex items-center justify-between gap-3">
                     <Stepper qty={o.qty} title={o.title} onChange={(d) => onChange(o.id, d)} small />
+                    <span className="mono text-[0.68rem] text-ink/55">
+                      {o.mode === "Fixed" ? "" : "from "}₹{(o.price * o.qty).toLocaleString("en-IN")}
+                    </span>
                   </span>
                 </span>
                 <button type="button" onClick={() => onRemove(o.id)} aria-label={`Remove ${o.title}`} className="grid h-8 w-8 shrink-0 place-items-center border border-ink/20 text-ink/60 transition-colors hover:border-signal hover:text-signal">
@@ -416,6 +491,12 @@ function Panel({
             ))}
           </ul>
           <div className="border-t border-ink/10 px-5 py-4">
+            {chosen.length > 0 && (
+              <p className="mono mb-3 flex items-baseline justify-between text-ink/60">
+                <span title="Indicative: the final fee is confirmed after we talk, and applicable tax is extra">Starting total</span>
+                <span className="display text-[1.2rem] text-ink">₹{chosen.reduce((t, o) => t + o.price * o.qty, 0).toLocaleString("en-IN")}</span>
+              </p>
+            )}
             <button
               type="button"
               disabled={chosen.length === 0}

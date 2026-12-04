@@ -12,8 +12,6 @@ import dynamic from "next/dynamic";
 import { gsap } from "@/lib/gsap";
 import { bindPointer, pointer } from "@/lib/pointer";
 import { onReady } from "@/lib/ready";
-import { Magnetic } from "@/components/ui/Magnetic";
-import { Pill } from "@/components/ui/Pill";
 
 // the floating light discs behind the headline (WebGL, loaded after the page is interactive)
 const Bokeh = dynamic(() => import("./Bokeh").then((m) => m.Bokeh), { ssr: false });
@@ -64,7 +62,6 @@ export function Hero() {
         intro
           .from(".hero-bg", { scale: 1.22, duration: 2.2, ease: "expo.out" }, 0)
           .from(".hero-line", { yPercent: 108, duration: 1.3, ease: "expo.out", stagger: 0.1 }, 0.1)
-          .from(".hero-fade", { opacity: 0, y: 18, duration: 1, ease: "power3.out", stagger: 0.08 }, 0.5)
           .add(() => {
             on = true;
           }, 0.2)
@@ -189,17 +186,6 @@ export function Hero() {
                 </span>
               </span>
             </h1>
-          </div>
-
-          <div className="hero-fade flex flex-wrap items-center justify-center gap-3">
-            <Magnetic>
-              <Pill href="/contact" tone="signal" cursor="Talk">
-                Start a project
-              </Pill>
-            </Magnetic>
-            <Pill href="/work" tone="light">
-              See the work
-            </Pill>
           </div>
         </div>
       </div>
