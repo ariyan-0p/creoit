@@ -351,3 +351,12 @@ html.menu-open {
 @media (hover: none) and (pointer: coarse) {
   .lp-bk { animation: none !important; }
 }
+
+/* ---------- Touch: bigger tap area for text links, invisible (Lighthouse "touch targets") ---------- */
+@media (pointer: coarse) {
+  .u-link::before {
+    content: "";
+    position: absolute;
+    inset: -9px -6px;
+  }
+}
