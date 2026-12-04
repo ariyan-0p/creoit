@@ -12,8 +12,8 @@ import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
 
-/** the photo behind the section: a path under /public. A dark, cinematic frame works best (the text sits on the left) */
-const PHOTO = "/images/hero-text-fill.jpg";
+/** the photo behind the section (Pexels licence, photo by Kyle Loftus): a path under /public. A dark, cinematic frame works best (the text sits on the left) */
+const PHOTO = "/images/lets-work.jpg";
 
 export function LetsWork() {
   const root = useRef<HTMLElement>(null);
