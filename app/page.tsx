@@ -7,7 +7,6 @@ import { WhatWeDo } from "@/components/home/WhatWeDo";
 import { Team } from "@/components/home/Team";
 import { Work } from "@/components/home/Work";
 import { Globe } from "@/components/home/Globe";
-import { Numbers } from "@/components/home/Numbers";
 import { Questions } from "@/components/home/Questions";
 import { Culture } from "@/components/home/Culture";
 
@@ -23,7 +22,6 @@ export default function HomePage() {
       <Team />
       <Work />
       <Globe />
-      <Numbers />
       <Questions />
       <Culture />
     </div>
