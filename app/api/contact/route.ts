@@ -107,7 +107,7 @@ export async function POST(req: Request) {
   const ip = (req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown").trim();
   if (limited(ip)) return Response.json({ ok: false, error: "Too many briefs just now. Please try again in a few minutes." }, { status: 429 });
 
-  const interests = Array.isArray(data.interests) ? data.interests.slice(0, 12).map((i) => clean(i, 40)).filter(Boolean).join(", ") : "";
+  const interests = Array.isArray(data.interests) ? data.interests.slice(0, 24).map((i) => clean(i, 40)).filter(Boolean).join(", ") : "";
   const b = {
     name: oneLine(clean(data.name, 120)),
     company: oneLine(clean(data.company, 160)),

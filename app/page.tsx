@@ -1,4 +1,5 @@
 import { Hero } from "@/components/home/Hero";
+import { ServicePicker } from "@/components/home/ServicePicker";
 import { Manifesto } from "@/components/home/Manifesto";
 import { TrustedBy } from "@/components/home/TrustedBy";
 import { Lenses } from "@/components/home/Lenses";
@@ -13,6 +14,7 @@ export default function HomePage() {
   return (
     <div className="relative">
       <Hero />
+      <ServicePicker />
       <Manifesto />
       <TrustedBy />
       <Lenses />
