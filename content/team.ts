@@ -42,22 +42,6 @@ export const team: TeamMember[] = [
     craft: ["Meta Ads", "Google Ads", "Lead Generation"],
   },
   {
-    id: "aditiya-meena",
-    name: "Aditiya Meena",
-    role: "Content Director & DOP",
-    bio: "Leads everything we put in front of a camera, and lights, frames and shoots it too. Content that earns attention and keeps it.",
-    photo: "/images/people/aditiya-meena.jpg",
-    craft: ["Cinematography", "Photography", "Reels & Films", "Creative Campaigns"],
-  },
-  {
-    id: "akshay-upadhyay",
-    name: "Akshay Upadhyay",
-    role: "Social Media Executive",
-    bio: "Runs the day-to-day of our clients' social channels: planning, posting and showing up where their audience is.",
-    photo: "/images/people/akshay-upadhyay.jpg",
-    craft: ["Social Media", "Content Calendars", "Community"],
-  },
-  {
     id: "sushant-mehndole",
     name: "Sushant Mehndole",
     role: "Video Editor",
