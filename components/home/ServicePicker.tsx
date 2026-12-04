@@ -10,7 +10,7 @@
  * The data lives in content/catalogue.ts.
  */
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { catalogue, categories, byId, priceLabel, type CatalogueItem } from "@/content/catalogue";
@@ -20,6 +20,59 @@ type Step = "list" | "form" | "sent";
 type Chosen = CatalogueItem & { qty: number };
 const MAX_QTY = 99;
 const catOf = (id: string) => categories.find((c) => c.id === id)!;
+/** how many app icons sit in a row: five from a small tablet up, four on a phone */
+function useColumns() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia("(min-width: 640px)");
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => (window.matchMedia("(min-width: 640px)").matches ? 5 : 4),
+    () => 5
+  );
+}
+
+/**
+ * The folder that opens under a row of icons, like opening a folder on a phone's home screen: a lens of light grows out from the
+ * icon you pressed (a small notch points back at it), the row pushes the rest of the page down, and the cards inside rise in.
+ */
+function Drawer({ open, notch, children }: { open: boolean; notch: number; children: ReactNode }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    if (first.current) {
+      first.current = false;
+      if (!open) return;
+    }
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    gsap.killTweensOf([el, el.firstElementChild]);
+    if (open) {
+      gsap.to(el, { height: "auto", duration: still ? 0 : 0.8, ease: "expo.out" });
+      if (!still) {
+        gsap.fromTo(
+          el.firstElementChild,
+          { clipPath: `circle(0% at ${notch}% 0%)` },
+          { clipPath: `circle(150% at ${notch}% 0%)`, duration: 1, ease: "power3.out", clearProps: "clipPath" }
+        );
+      }
+      const t = window.setTimeout(() => {
+        const dy = el.getBoundingClientRect().top - window.innerHeight * 0.34;
+        if (Math.abs(dy) > 40) window.scrollBy({ top: dy, behavior: "smooth" });
+      }, 260);
+      return () => window.clearTimeout(t);
+    }
+    gsap.to(el, { height: 0, duration: still ? 0 : 0.55, ease: "power3.inOut" });
+  }, [open, notch]);
+  return (
+    <div ref={wrap} aria-hidden={!open} inert={!open} className="overflow-hidden" style={{ height: 0 }}>
+      <div>{children}</div>
+    </div>
+  );
+}
+
 const modeNote = { Fixed: "Fixed price", From: "Final fee confirmed", Quote: "Scoped quote" } as const;
 
 const field =
@@ -60,8 +113,9 @@ export function ServicePicker() {
   const [error, setError] = useState("");
   const [opened] = useState(() => Date.now());
 
-  const [cat, setCat] = useState(categories[0].id);
-  const [query, setQuery] = useState("");
+  const cols = useColumns();
+  const [open, setOpen] = useState<string | null>(null); // the folder that is open
+  const [last, setLast] = useState(categories[0].id); // the last one opened, kept so a folder closes with its cards still in it
 
   const chosen: Chosen[] = items.flatMap((it) => {
     const o = byId(it.id);
@@ -69,14 +123,20 @@ export function ServicePicker() {
   });
   const qtyOf = (id: string) => items.find((i) => i.id === id)?.qty ?? 0;
   const listOpen = chosen.length > 0 || step !== "list"; // the list stays out of sight until the first thing is added
-  const q = query.trim().toLowerCase();
-  const shown = q
-    ? catalogue.filter((i) => `${i.title} ${i.scope} ${catOf(i.cat).name}`.toLowerCase().includes(q))
-    : catalogue.filter((i) => i.cat === cat);
-  const active = catOf(cat);
+  const inCart = (catId: string) => chosen.filter((o) => o.cat === catId).reduce((t, o) => t + o.qty, 0);
+  const lastIndex = categories.findIndex((c) => c.id === last);
+  const rowOfLast = Math.floor(lastIndex / cols);
+  const rows = Array.from({ length: Math.ceil(categories.length / cols) }, (_, r) => categories.slice(r * cols, r * cols + cols));
 
   useGSAP(
     () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        // the apps pop in one after another as the page loads
+        gsap.utils.toArray<HTMLElement>(".pk-app").forEach((t, i) => {
+          gsap.from(t, { opacity: 0, scale: 0.55, y: 26, duration: 0.9, delay: 0.5 + i * 0.07, ease: "back.out(1.8)", scrollTrigger: { trigger: t, start: "top 96%", once: true } });
+        });
+      });
       ScrollTrigger.create({ trigger: root.current, start: "top 45%", end: "bottom 35%", onToggle: (s) => setBarOn(s.isActive) });
     },
     { scope: root }
@@ -210,7 +270,7 @@ export function ServicePicker() {
         @keyframes pk-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
         .pk-item{animation:pk-in .5s var(--ease) both}
         .pk-card{animation:pk-rise .55s var(--ease) both}
-        .pk-rail::-webkit-scrollbar{display:none}
+                .pk-ico-on{animation:pk-bob .7s steps(2,end) infinite}
         .pk-card:hover .pk-ico{animation:pk-bob .7s steps(2,end) infinite}
                 .pk-dots{background-image:radial-gradient(rgba(10,10,11,.09) 1px,transparent 1.2px);background-size:14px 14px}
         @media (prefers-reduced-motion:reduce){.pk-item,.pk-card,.pk-card:hover .pk-ico{animation:none}}
@@ -224,70 +284,82 @@ export function ServicePicker() {
           Pick what you need
         </h2>
 
-        <div className={`relative grid grid-cols-[minmax(0,1fr)] gap-8 transition-[grid-template-columns] duration-[900ms] ease-[var(--ease)] lg:gap-0 ${listOpen ? "lg:grid-cols-[13.5rem_minmax(0,1fr)_25.5rem]" : "lg:grid-cols-[13.5rem_minmax(0,1fr)_0px]"}`}>
-          {/* the categories: a rail on a desktop, a row of small apps on a phone */}
-          <nav aria-label="Categories" className="lg:sticky lg:top-[6rem] lg:self-start lg:pr-8">
-            <ul className="pk-rail -mx-[var(--pad)] flex gap-2 overflow-x-auto px-[var(--pad)] pb-2 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:pb-0">
-              {categories.map((c) => {
-                const on = !q && c.id === cat;
-                const n = catalogue.filter((i) => i.cat === c.id).length;
-                return (
-                  <li key={c.id} className="shrink-0">
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => {
-                        setQuery("");
-                        setCat(c.id);
-                      }}
-                      className={`group flex items-center gap-3 rounded-[1.1rem] border px-3 py-2.5 text-left transition-colors duration-300 max-lg:flex-col max-lg:gap-1.5 max-lg:border-transparent max-lg:px-2 max-lg:py-1.5 lg:w-full ${
-                        on ? "border-ink bg-ink text-paper max-lg:bg-transparent max-lg:text-ink" : "border-transparent text-ink/80 hover:border-ink/12 hover:bg-ink/[0.04]"
-                      }`}
-                    >
-                      <span
-                        className={`grid h-10 w-10 shrink-0 place-items-center rounded-[28%] border transition-colors duration-300 max-lg:h-12 max-lg:w-12 ${
-                          on ? "border-signal bg-signal text-paper lg:border-paper/20 lg:bg-paper/10" : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink"
-                        }`}
-                      >
-                        <PixelIcon name={c.icon} className="h-[52%] w-[52%]" />
-                      </span>
-                      <span className="min-w-0 flex-1 max-lg:flex-none">
-                        <span className="mono block text-[0.66rem] leading-[1.3] tracking-[0.08em] max-lg:text-center max-lg:text-[0.6rem]">
-                          <span className="lg:hidden">{c.short}</span>
-                          <span className="max-lg:hidden">{c.name}</span>
-                        </span>
-                      </span>
-                      <span className={`mono text-[0.62rem] max-lg:hidden ${on ? "text-paper/60" : "text-ink/40"}`}>{n}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+        <div className={`relative grid grid-cols-[minmax(0,1fr)] gap-10 transition-[grid-template-columns] duration-[900ms] ease-[var(--ease)] lg:gap-0 ${listOpen ? "lg:grid-cols-[minmax(0,1fr)_25.5rem]" : "lg:grid-cols-[minmax(0,1fr)_0px]"}`}>
+          <div className="min-w-0">
+            {rows.map((row, r) => {
+              const here = rowOfLast === r;
+              const items4 = catalogue.filter((i) => i.cat === last);
+              const col = here ? lastIndex - r * cols : 0;
+              return (
+                <div key={r}>
+                  <ul className={`grid gap-x-3 gap-y-10 transition-[padding] duration-500 sm:gap-x-6 ${open !== null && here ? "pb-1" : "pb-10"}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-label="Service categories">
+                    {row.map((c) => {
+                      const isOpen = open === c.id;
+                      const n = inCart(c.id);
+                      const count = catalogue.filter((i) => i.cat === c.id).length;
+                      return (
+                        <li key={c.id} className="pk-app flex justify-center">
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            aria-label={`${c.name}, ${count} services`}
+                            onClick={(e) => {
+                              click(e.currentTarget.querySelector<HTMLElement>(".pk-tile")!);
+                              setLast(c.id);
+                              setOpen(isOpen ? null : c.id);
+                            }}
+                            className={`pk-btn group flex w-full max-w-[9rem] flex-col items-center gap-3 text-center transition-[opacity,transform,filter] duration-500 ${
+                              open && !isOpen ? "scale-[0.94] opacity-40 grayscale" : ""
+                            }`}
+                          >
+                            <span
+                              className={`pk-tile relative grid aspect-square w-[clamp(4rem,6.6vw,6.6rem)] place-items-center rounded-[28%] border transition-[background-color,color,border-color,box-shadow,transform] duration-300 group-hover:-translate-y-1 ${
+                                isOpen
+                                  ? "border-signal bg-ink text-paper shadow-[0_0_0_4px_rgba(106,61,255,0.28),0_18px_32px_-12px_rgba(106,61,255,0.75)]"
+                                  : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink shadow-[0_10px_24px_-14px_rgba(40,20,90,0.55)] group-hover:border-signal/50 group-hover:shadow-[0_16px_30px_-14px_rgba(106,61,255,0.6)]"
+                              }`}
+                            >
+                              <PixelIcon name={c.icon} className={`pk-ico h-[48%] w-[48%] ${isOpen ? "pk-ico-on" : ""}`} />
+                              <span
+                                aria-hidden
+                                className={`mono absolute -right-1.5 -top-1.5 grid h-[1.45rem] min-w-[1.45rem] place-items-center rounded-full border px-1 text-[0.78rem] leading-none transition-colors duration-300 ${
+                                  n ? "border-signal bg-signal text-paper" : "border-ink/15 bg-paper text-ink/70 shadow-sm group-hover:border-signal group-hover:text-signal"
+                                }`}
+                              >
+                                {n || count}
+                              </span>
+                            </span>
+                            <span className="mono max-w-full text-[0.62rem] leading-[1.35] tracking-[0.1em] text-ink/80 sm:text-[0.68rem]">{c.name}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
 
-          <div className="min-w-0 lg:min-h-[34rem]">
-            {/* a search across everything, then the name of the aisle */}
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-              <div>
-                <p className="mono text-signal">{q ? "Search" : "Pick what you need"}</p>
-                <h3 className="display mt-1 text-[clamp(1.5rem,2.4vw,2.2rem)] leading-[1]">{q ? `${shown.length} found` : active.name}</h3>
-                {!q && <p className="mt-2 max-w-[34rem] text-[0.95rem] leading-snug text-ink/60">{active.blurb}</p>}
-              </div>
-              <label className="relative block w-full sm:w-[17rem]">
-                <span className="sr-only">Search services</span>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={`Search ${catalogue.length} services`}
-                  className="w-full rounded-full border border-ink/15 bg-paper px-5 py-3 text-[0.92rem] text-ink placeholder:text-ink/40 transition-colors focus:border-signal focus:outline-none"
-                />
-              </label>
-            </div>
-
-            <ul key={q ? `q:${q}` : cat} className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${listOpen ? "" : "xl:grid-cols-3"}`} aria-label={q ? "Search results" : active.name}>
-              {shown.length === 0 && <li className="col-span-full py-10 text-[0.98rem] text-ink/55">Nothing matches that. Try another word, or tell us what you need in the enquiry.</li>}
-              {shown.map((o, n) => {
+                  <Drawer open={open !== null && here} notch={((col + 0.5) / cols) * 100}>
+                    {here && (
+                      <div className="pb-12">
+                        {/* the notch points back at the icon that was pressed */}
+                        <div aria-hidden className="relative h-4">
+                          <span className="absolute bottom-0 h-4 w-8 bg-[#f1ecff]" style={{ left: `calc(${((col + 0.5) / cols) * 100}% - 1rem)`, clipPath: "polygon(50% 0,100% 100%,0 100%)" }} />
+                        </div>
+                        <div className="rounded-[1.8rem] bg-[#f1ecff] p-5 sm:p-7">
+                          <div className="mb-6 flex items-start justify-between gap-4">
+                            <div className="flex items-center gap-4">
+                              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[28%] bg-ink text-paper">
+                                <PixelIcon name={catOf(last).icon} className="h-[52%] w-[52%]" />
+                              </span>
+                              <div>
+                                <h3 className="display text-[clamp(1.4rem,2.3vw,2.1rem)] leading-[1]">{catOf(last).name}</h3>
+                                <p className="mt-1.5 text-[0.92rem] leading-snug text-ink/60">{catOf(last).blurb}</p>
+                              </div>
+                            </div>
+                            <button type="button" onClick={() => setOpen(null)} aria-label="Close this folder" className="mono shrink-0 rounded-full border border-ink/20 px-4 py-2 text-[0.66rem] text-ink/70 transition-colors hover:border-signal hover:text-signal">
+                              Close ✕
+                            </button>
+                          </div>
+                          <ul key={last} className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${listOpen ? "" : "xl:grid-cols-3"}`} aria-label={catOf(last).name}>
+              {items4.map((o, n) => {
                 const qty = qtyOf(o.id);
                 const on = qty > 0;
                 const p = priceLabel(o);
@@ -308,8 +380,7 @@ export function ServicePicker() {
                           {on && <span className="mono absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[0.7rem] leading-none text-paper">{qty}</span>}
                         </span>
                         <span className="min-w-0">
-                          {q && <span className="mono block text-[0.6rem] text-ink/45">{catOf(o.cat).short}</span>}
-                          <span className="display block text-[1.12rem] leading-[1.1]">{o.title}</span>
+                                                    <span className="display block text-[1.12rem] leading-[1.1]">{o.title}</span>
                         </span>
                       </div>
                       <p className="mt-3 flex-1 text-[0.86rem] leading-snug text-ink/60">{o.scope}</p>
@@ -337,7 +408,14 @@ export function ServicePicker() {
                   </li>
                 );
               })}
-            </ul>
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+                  </Drawer>
+                </div>
+              );
+            })}
           </div>
 
           {/* the list: beside the store, following you down the page */}
