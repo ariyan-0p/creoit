@@ -14,7 +14,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { offerings, type Offering } from "@/content/offerings";
-import { PIXEL_ICONS } from "@/content/pixelIcons";
+import { PixelIcon } from "@/components/ui/PixelIcon";
 
 const TEASED = 4;
 type Step = "list" | "form" | "sent";
@@ -23,32 +23,6 @@ const MAX_QTY = 99;
 
 const field =
   "w-full border-0 border-b border-ink/25 bg-transparent px-0 py-3 text-[1rem] text-ink placeholder:text-ink/35 transition-colors duration-500 focus:border-signal focus:outline-none";
-
-/** a 16x16 bitmap as one crisp SVG path (a run of lit pixels is one rectangle) */
-const pathCache = new Map<string, string>();
-function pixelPath(name: string) {
-  let d = pathCache.get(name);
-  if (d !== undefined) return d;
-  d = "";
-  (PIXEL_ICONS[name] ?? []).forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      if (row[x] !== "#") continue;
-      let w = 1;
-      while (row[x + w] === "#") w++;
-      d += `M${x} ${y}h${w}v1h-${w}z`;
-      x += w - 1;
-    }
-  });
-  pathCache.set(name, d);
-  return d;
-}
-function PixelIcon({ name, className }: { name: string; className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden className={className}>
-      <path d={pixelPath(name)} fill="currentColor" />
-    </svg>
-  );
-}
 
 /** a minus, the number, a plus: minus at one removes it */
 function Stepper({ qty, title, onChange, hidden, small }: { qty: number; title: string; onChange: (delta: number) => void; hidden?: boolean; small?: boolean }) {
