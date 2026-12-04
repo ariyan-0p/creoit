@@ -59,6 +59,7 @@ export function ServicePicker() {
   const [opened] = useState(() => Date.now());
 
   const chosen = picked.map((id) => offerings.find((o) => o.id === id)!).filter(Boolean);
+  const listOpen = chosen.length > 0 || step !== "list"; // the list stays out of sight until the first thing is added
 
   useGSAP(
     () => {
@@ -95,27 +96,33 @@ export function ServicePicker() {
     gsap.fromTo(tile, { scale: 0.93 }, { scale: 1, duration: 0.7, ease: "elastic.out(1,0.5)" });
   };
 
-  /** a small light flies from the tile to the list, like dropping something in a basket */
+  /** a small light flies from the tile to the list, like dropping something in a basket (it follows the list while that slides in) */
   const fly = (from: HTMLElement) => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const to = Array.from(document.querySelectorAll<HTMLElement>("[data-pk-target]")).find((t) => t.offsetParent !== null);
-    if (!to) return;
+    const find = () => Array.from(document.querySelectorAll<HTMLElement>("[data-pk-target]")).find((t) => t.offsetParent !== null);
+    if (!find()) return;
     const a = from.getBoundingClientRect();
-    const b = to.getBoundingClientRect();
+    const ax = a.left + a.width / 2;
+    const ay = a.top + a.height / 2;
     const dot = document.createElement("span");
     dot.setAttribute("aria-hidden", "true");
-    dot.style.cssText = `position:fixed;z-index:90;left:${a.left + a.width / 2 - 6}px;top:${a.top + a.height / 2 - 6}px;width:12px;height:12px;background:#6a3dff;box-shadow:0 0 0 3px rgba(106,61,255,.3),0 0 20px 8px rgba(106,61,255,.45);pointer-events:none`;
+    dot.style.cssText = `position:fixed;z-index:90;left:${ax - 6}px;top:${ay - 6}px;width:12px;height:12px;background:#6a3dff;box-shadow:0 0 0 3px rgba(106,61,255,.3),0 0 20px 8px rgba(106,61,255,.45);pointer-events:none`;
     document.body.appendChild(dot);
-    gsap.to(dot, {
-      x: b.left + b.width / 2 - (a.left + a.width / 2),
-      y: b.top + b.height / 2 - (a.top + a.height / 2),
-      scale: 0.5,
-      rotation: 90,
-      duration: 0.8,
+    const t = { p: 0 };
+    gsap.to(t, {
+      p: 1,
+      duration: 0.85,
       ease: "power3.inOut",
+      onUpdate: () => {
+        const to = find();
+        if (!to) return;
+        const b = to.getBoundingClientRect();
+        gsap.set(dot, { x: (b.left + b.width / 2 - ax) * t.p, y: (b.top + b.height / 2 - ay) * t.p, scale: 1 - 0.5 * t.p, rotation: 90 * t.p });
+      },
       onComplete: () => {
         dot.remove();
-        gsap.fromTo(to, { scale: 1.5 }, { scale: 1, duration: 0.5, ease: "back.out(3)" });
+        const to = find();
+        if (to) gsap.fromTo(to, { scale: 1.5 }, { scale: 1, duration: 0.5, ease: "back.out(3)" });
       },
     });
   };
@@ -206,7 +213,7 @@ export function ServicePicker() {
           Pick what you need
         </h2>
 
-        <div className="relative grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,22rem)] lg:gap-14">
+        <div className={`relative grid gap-10 transition-[grid-template-columns] duration-[900ms] ease-[var(--ease)] lg:gap-0 ${listOpen ? "lg:grid-cols-[minmax(0,1fr)_25.5rem]" : "lg:grid-cols-[minmax(0,1fr)_0px]"}`}>
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4 xl:gap-5" aria-label="Services">
             {offerings.map((o, i) => {
               const on = picked.includes(o.id);
@@ -218,7 +225,7 @@ export function ServicePicker() {
                     aria-label={`${on ? "Remove" : "Add"} ${o.title} ${on ? "from" : "to"} your list`}
                     title={o.blurb}
                     onClick={(e) => toggle(o, e.currentTarget)}
-                    className={`pk-tile group relative flex aspect-[5/4] w-full flex-col justify-between overflow-hidden border p-3.5 text-left transition-[background-color,color,border-color] duration-300 sm:p-5 md:aspect-[4/3] ${
+                    className={`pk-tile group relative flex h-[8.75rem] w-full flex-col justify-between overflow-hidden border p-3.5 text-left transition-[background-color,color,border-color] duration-300 sm:h-[9.5rem] sm:p-4 lg:h-[clamp(8.75rem,10.5vw,11rem)] ${
                       on ? "border-ink bg-ink text-paper" : "border-ink/15 bg-paper text-ink hover:border-signal hover:bg-signal/[0.04]"
                     }`}
                   >
@@ -249,8 +256,8 @@ export function ServicePicker() {
           </ul>
 
           {/* the list: beside the tiles, following you down the page */}
-          <aside aria-label="Your list" className="hidden lg:block">
-            <div className="sticky top-[6rem]">{panel}</div>
+          <aside aria-label="Your list" aria-hidden={!listOpen} inert={!listOpen} className="hidden self-start overflow-hidden lg:sticky lg:top-[6rem] lg:block">
+            <div className={`w-[25.5rem] pl-14 transition-[opacity,transform] duration-[800ms] ease-[var(--ease)] ${listOpen ? "translate-x-0 opacity-100 delay-150" : "translate-x-12 opacity-0"}`}>{panel}</div>
           </aside>
         </div>
       </div>
