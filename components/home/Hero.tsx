@@ -159,14 +159,10 @@ export function Hero() {
           <Bokeh className="absolute inset-0" />
         </div>
 
-        <div className="absolute inset-0 flex flex-col justify-between gap-6 px-[var(--pad-in)] pb-[3rem] pt-[6.5rem] lg:justify-center lg:gap-12 lg:pb-[var(--pad-bottom)] lg:pt-[7rem]">
-          <p className="mono hero-fade flex items-center justify-center gap-3 text-center text-paper/70">
-            <span className="h-px w-8 bg-lilac" /> 360° creative marketing — Bhopal, India
-          </p>
-
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-[var(--pad-in)] pb-[calc(24svh+1.5rem)] pt-[6rem] lg:gap-10 lg:pb-[calc(30svh+2rem)] lg:pt-[6.5rem]">
           {/* everything centred: two soft lines, "remember." below, then the paragraph */}
           <div className="flex flex-col items-center gap-5 text-center lg:gap-7">
-            <h1 className="display w-full text-[clamp(2.4rem,min(18vw,calc((100svh-21rem)/4.6)),7rem)] leading-[0.92] tracking-[-0.025em] md:text-[clamp(3rem,min(12.5vw,19svh),10rem)] lg:text-[clamp(3rem,min(10.2vw,calc((100svh-19rem)/2.9)),13rem)]">
+            <h1 className="display w-full text-[clamp(2.2rem,min(15vw,calc((76svh-15rem)/4.6)),6rem)] leading-[0.92] tracking-[-0.025em] md:text-[clamp(2.8rem,min(11vw,14svh),8.5rem)] lg:text-[clamp(3rem,min(8.6vw,calc((70svh-11rem)/2.9)),10.5rem)]">
               {/* a soft copy underneath and a sharp copy revealed through the lens on top */}
               <span className="grid">
                 <span aria-hidden className="col-start-1 row-start-1 block select-none text-paper/55 blur-[7px] will-change-transform [@media(hover:none)]:text-paper/80 [@media(hover:none)]:blur-[2.5px]">

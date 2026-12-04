@@ -10,8 +10,7 @@
  * and its Enquire button sends the whole list through /api/contact. Scrolling brings in the rest.
  */
 
-import { useMemo, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
+import { useRef, useState, type FormEvent } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { offerings, type Offering } from "@/content/offerings";
@@ -49,32 +48,6 @@ function PixelIcon({ name, className }: { name: string; className?: string }) {
   );
 }
 
-/** the camera-shutter mark: six blades round an opening (geometry worked out once) */
-function ShutterMark({ className }: { className?: string }) {
-  const blades = useMemo(() => {
-    const R = 9;
-    return Array.from({ length: 6 }, (_, i) => {
-      const a = (i * 60 + 10) * (Math.PI / 180);
-      const px = Math.cos(a) * 3.4;
-      const py = Math.sin(a) * 3.4;
-      const b = a + (125 * Math.PI) / 180;
-      const ux = Math.cos(b);
-      const uy = Math.sin(b);
-      const bb = px * ux + py * uy;
-      const t = -bb + Math.sqrt(bb * bb - (px * px + py * py - R * R));
-      return { x1: px, y1: py, x2: px + ux * t, y2: py + uy * t };
-    });
-  }, []);
-  return (
-    <svg viewBox="-10 -10 20 20" aria-hidden className={className} fill="none" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round">
-      <circle r="9" />
-      {blades.map((l, i) => (
-        <line key={i} {...l} />
-      ))}
-    </svg>
-  );
-}
-
 export function ServicePicker() {
   const root = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -103,9 +76,6 @@ export function ServicePicker() {
             scrollTrigger: { trigger: t, start: "top 96%", once: true },
           });
         });
-        gsap.from(".pk-bar > *", { opacity: 0, y: 14, duration: 0.9, stagger: 0.06, delay: 0.4, ease: "power3.out" });
-        // the shutter mark turns slowly
-        gsap.to(".pk-spin", { rotation: 360, duration: 24, ease: "none", repeat: -1, transformOrigin: "50% 50%" });
       });
       ScrollTrigger.create({ trigger: root.current, start: "top 45%", end: "bottom 35%", onToggle: (s) => setBarOn(s.isActive) });
     },
@@ -229,26 +199,15 @@ export function ServicePicker() {
       `}</style>
 
       {/* the white page: a lens-curved top edge, sliding up over the hero */}
-      <div className="relative overflow-hidden rounded-t-[50%_clamp(1.5rem,5vw,4.5rem)] bg-paper px-[var(--pad)] pb-[clamp(4rem,9vw,8rem)] pt-[clamp(2rem,3.4vw,3rem)] text-ink shadow-[0_-24px_70px_-24px_rgba(106,61,255,0.55)]">
+      <div className="relative overflow-hidden rounded-t-[50%_clamp(1.5rem,5vw,4.5rem)] bg-paper px-[var(--pad)] pb-[clamp(4rem,9vw,8rem)] pt-[clamp(3.2rem,5.5vw,5.5rem)] text-ink shadow-[0_-24px_70px_-24px_rgba(106,61,255,0.55)]">
         <div aria-hidden className="pk-dots pointer-events-none absolute inset-0" />
 
         <h2 id="pk-title" className="sr-only">
           Pick what you need
         </h2>
 
-        <div className="pk-bar relative mb-[clamp(1rem,2vw,1.6rem)] flex items-center justify-between gap-4">
-          <p className="mono flex items-center gap-3 text-ink">
-            <ShutterMark className="pk-spin h-6 w-6 text-signal" />
-            Pick what you need
-            <span className="hidden text-ink/50 sm:inline">· {offerings.length} ways we can help</span>
-          </p>
-          <Link href="/contact" className="mono u-link hidden text-ink sm:inline-block">
-            Or start a project →
-          </Link>
-        </div>
-
-        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,22rem)] lg:gap-10">
-          <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3 xl:grid-cols-4" aria-label="Services">
+        <div className="relative grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,22rem)] lg:gap-14">
+          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4 xl:gap-5" aria-label="Services">
             {offerings.map((o, i) => {
               const on = picked.includes(o.id);
               return (
@@ -259,7 +218,7 @@ export function ServicePicker() {
                     aria-label={`${on ? "Remove" : "Add"} ${o.title} ${on ? "from" : "to"} your list`}
                     title={o.blurb}
                     onClick={(e) => toggle(o, e.currentTarget)}
-                    className={`pk-tile group relative flex aspect-[5/4] w-full flex-col justify-between overflow-hidden border p-3 text-left transition-[background-color,color,border-color] duration-300 sm:p-3.5 md:aspect-[4/3] ${
+                    className={`pk-tile group relative flex aspect-[5/4] w-full flex-col justify-between overflow-hidden border p-3.5 text-left transition-[background-color,color,border-color] duration-300 sm:p-5 md:aspect-[4/3] ${
                       on ? "border-ink bg-ink text-paper" : "border-ink/15 bg-paper text-ink hover:border-signal hover:bg-signal/[0.04]"
                     }`}
                   >
