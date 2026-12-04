@@ -65,15 +65,15 @@ export function ServicePicker() {
     () => {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        // each tile opens like a shutter; the first four are the tease and open as the page loads
-        gsap.utils.toArray<HTMLElement>(".pk-tile").forEach((t, i) => {
+        // the apps pop in one after another; the first four are the tease and arrive as the page loads
+        gsap.utils.toArray<HTMLElement>(".pk-app").forEach((t, i) => {
           gsap.from(t, {
-            clipPath: "circle(0% at 50% 50%)",
             opacity: 0,
-            scale: 0.9,
-            duration: 1.1,
-            delay: i < TEASED ? 0.5 + i * 0.1 : (i % TEASED) * 0.07,
-            ease: "expo.out",
+            scale: 0.55,
+            y: 26,
+            duration: 0.9,
+            delay: i < TEASED ? 0.5 + i * 0.09 : (i % TEASED) * 0.06,
+            ease: "back.out(1.8)",
             scrollTrigger: { trigger: t, start: "top 96%", once: true },
           });
         });
@@ -198,15 +198,13 @@ export function ServicePicker() {
         @keyframes pk-in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
         @keyframes pk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
         .pk-item{animation:pk-in .5s var(--ease) both}
-        .pk-tile:hover .pk-ico{animation:pk-bob .7s steps(2,end) infinite}
-        .pk-tile .pk-cn{transition:transform .5s var(--ease)}
-        .pk-tile:hover .pk-cn{transform:scale(1.35)}
-        .pk-dots{background-image:radial-gradient(rgba(10,10,11,.09) 1px,transparent 1.2px);background-size:14px 14px}
-        @media (prefers-reduced-motion:reduce){.pk-item,.pk-tile:hover .pk-ico{animation:none}}
+        .pk-btn:hover .pk-ico{animation:pk-bob .7s steps(2,end) infinite}
+                .pk-dots{background-image:radial-gradient(rgba(10,10,11,.09) 1px,transparent 1.2px);background-size:14px 14px}
+        @media (prefers-reduced-motion:reduce){.pk-item,.pk-btn:hover .pk-ico{animation:none}}
       `}</style>
 
       {/* the white page: a lens-curved top edge, sliding up over the hero */}
-      <div className="relative overflow-hidden rounded-t-[50%_clamp(1.5rem,5vw,4.5rem)] bg-paper px-[var(--pad)] pb-[clamp(4rem,9vw,8rem)] pt-[clamp(3.2rem,5.5vw,5.5rem)] text-ink shadow-[0_-24px_70px_-24px_rgba(106,61,255,0.55)]">
+      <div className="relative overflow-hidden rounded-t-[50%_clamp(1.5rem,5vw,4.5rem)] bg-paper px-[var(--pad)] pb-[clamp(4rem,9vw,8rem)] pt-[clamp(3.6rem,6.2vw,6.2rem)] text-ink shadow-[0_-24px_70px_-24px_rgba(106,61,255,0.55)]">
         <div aria-hidden className="pk-dots pointer-events-none absolute inset-0" />
 
         <h2 id="pk-title" className="sr-only">
@@ -214,41 +212,39 @@ export function ServicePicker() {
         </h2>
 
         <div className={`relative grid gap-10 transition-[grid-template-columns] duration-[900ms] ease-[var(--ease)] lg:gap-0 ${listOpen ? "lg:grid-cols-[minmax(0,1fr)_25.5rem]" : "lg:grid-cols-[minmax(0,1fr)_0px]"}`}>
-          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4 xl:gap-5" aria-label="Services">
-            {offerings.map((o, i) => {
+          <ul className="mx-auto grid w-full max-w-[46rem] grid-cols-4 gap-x-3 gap-y-12 sm:gap-x-6 lg:gap-y-14" aria-label="Services">
+            {offerings.map((o) => {
               const on = picked.includes(o.id);
               return (
-                <li key={o.id}>
+                <li key={o.id} className="pk-app flex justify-center">
                   <button
                     type="button"
                     aria-pressed={on}
                     aria-label={`${on ? "Remove" : "Add"} ${o.title} ${on ? "from" : "to"} your list`}
-                    title={o.blurb}
-                    onClick={(e) => toggle(o, e.currentTarget)}
-                    className={`pk-tile group relative flex h-[8.75rem] w-full flex-col justify-between overflow-hidden border p-3.5 text-left transition-[background-color,color,border-color] duration-300 sm:h-[9.5rem] sm:p-4 lg:h-[clamp(8.75rem,10.5vw,11rem)] ${
-                      on ? "border-ink bg-ink text-paper" : "border-ink/15 bg-paper text-ink hover:border-signal hover:bg-signal/[0.04]"
-                    }`}
+                    title={`${o.title}: ${o.blurb}`}
+                    onClick={(e) => toggle(o, e.currentTarget.querySelector<HTMLElement>(".pk-tile")!)}
+                    className="pk-btn group flex w-full max-w-[7.5rem] flex-col items-center gap-3 text-center"
                   >
-                    {/* viewfinder corners */}
-                    {[
-                      "left-1.5 top-1.5 border-l border-t",
-                      "right-1.5 top-1.5 border-r border-t",
-                      "bottom-1.5 left-1.5 border-b border-l",
-                      "bottom-1.5 right-1.5 border-b border-r",
-                    ].map((c) => (
-                      <span key={c} aria-hidden className={`pk-cn pointer-events-none absolute h-2 w-2 ${on ? "border-paper/60" : "border-signal"} ${c}`} />
-                    ))}
-                    <span className="mono relative flex items-center justify-between opacity-55">
-                      <span>{String(i + 1).padStart(2, "0")}</span>
-                      <span className="hidden sm:inline">{o.group}</span>
-                    </span>
-                    <PixelIcon name={o.id} className="pk-ico relative mx-auto h-[clamp(2rem,2.7vw,3rem)] w-[clamp(2rem,2.7vw,3rem)]" />
-                    <span className="relative flex items-end justify-between gap-2">
-                      <span className="display text-[clamp(0.72rem,1vw,0.98rem)] leading-[1]">{o.title}</span>
-                      <span aria-hidden className={`mono grid h-5 w-5 shrink-0 place-items-center border text-[0.85rem] leading-none ${on ? "border-paper bg-paper text-ink" : "border-ink/35"}`}>
+                    {/* the app icon: a soft rounded square with the pixel icon inside */}
+                    <span
+                      className={`pk-tile relative grid aspect-square w-[clamp(3.9rem,5.4vw,5.4rem)] place-items-center rounded-[28%] border transition-[background-color,color,border-color,box-shadow,transform] duration-300 group-hover:-translate-y-1 ${
+                        on
+                          ? "border-ink bg-ink text-paper shadow-[0_14px_26px_-12px_rgba(10,10,11,0.65)]"
+                          : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink shadow-[0_10px_24px_-14px_rgba(40,20,90,0.55)] group-hover:border-signal/50 group-hover:shadow-[0_16px_30px_-14px_rgba(106,61,255,0.6)]"
+                      }`}
+                    >
+                      <PixelIcon name={o.id} className="pk-ico h-[48%] w-[48%]" />
+                      {/* the add / added badge, like the corner of an app on a home screen */}
+                      <span
+                        aria-hidden
+                        className={`mono absolute -right-1.5 -top-1.5 grid h-[1.45rem] w-[1.45rem] place-items-center rounded-full border text-[0.8rem] leading-none transition-colors duration-300 ${
+                          on ? "border-signal bg-signal text-paper" : "border-ink/15 bg-paper text-ink/70 shadow-sm group-hover:border-signal group-hover:text-signal"
+                        }`}
+                      >
                         {on ? "✓" : "+"}
                       </span>
                     </span>
+                    <span className="mono max-w-full text-[0.62rem] leading-[1.35] tracking-[0.1em] text-ink/75 sm:text-[0.66rem]">{o.title}</span>
                   </button>
                 </li>
               );
