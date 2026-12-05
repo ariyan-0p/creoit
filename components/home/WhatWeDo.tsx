@@ -264,7 +264,7 @@ export function WhatWeDo() {
   const seen = SEEN_IN[s.id];
 
   return (
-    <section ref={root} id="what-we-do" data-nav="dark" aria-labelledby="ws-title" className="relative z-10 overflow-hidden bg-deep py-[clamp(3.5rem,6vw,5.5rem)] text-paper">
+    <section ref={root} id="what-we-do" data-nav="dark" aria-labelledby="ws-title" className="relative z-10 overflow-hidden bg-deep py-[clamp(2.5rem,4.2vw,3.75rem)] text-paper">
       <style>{`
         @keyframes lp-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(2.2px,-2.6px)}}
         .lp-bk{animation:lp-drift 7s ease-in-out infinite}
@@ -286,7 +286,7 @@ export function WhatWeDo() {
             <p className="mono flex items-center gap-3 text-lilac">
               <i className="rec" /> What we do
             </p>
-            <h2 id="ws-title" className="display mt-4 text-[clamp(1.8rem,3.4vw,3.4rem)] leading-[0.98]">
+            <h2 id="ws-title" className="display mt-4 text-[clamp(1.6rem,2.8vw,2.7rem)] leading-[1]">
               One team. Six ways to make a brand <span className="serif-i text-lilac">unforgettable.</span>
             </h2>
           </div>
@@ -295,9 +295,9 @@ export function WhatWeDo() {
           </p>
         </div>
 
-        <div className="mt-[clamp(1.5rem,3vw,2.5rem)] grid items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-[clamp(2rem,5vw,5rem)]">
+        <div className="mt-[clamp(1.1rem,2vw,1.75rem)] grid items-center gap-5 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-[clamp(1.5rem,4vw,4rem)]">
           {/* ── the aperture ── */}
-          <div className="ws-aperture relative mx-auto flex w-[min(60vw,17rem)] flex-col items-center lg:w-[min(100%,58vh)]">
+          <div className="ws-aperture relative mx-auto flex w-[min(46vw,12.5rem)] flex-col items-center lg:w-[min(100%,44vh)]">
             <div className="relative aspect-square w-full">
               <svg viewBox="-104 -104 208 208" className="h-full w-full" role="img" aria-label="An aperture that turns to each of our services">
                 <defs>
@@ -366,16 +366,16 @@ export function WhatWeDo() {
                   <>
                     {/* the bar that swells out behind the row */}
                     <span aria-hidden className="ws-bar absolute inset-x-[-1rem] inset-y-[0.4rem] rounded-full bg-signal lg:inset-x-[-1.4rem]" />
-                    <span className="relative z-10 flex items-center gap-[clamp(0.8rem,1.6vw,1.6rem)] px-2 py-[clamp(0.6rem,1.1vw,1rem)]">
+                    <span className="relative z-10 flex items-center gap-[clamp(0.8rem,1.6vw,1.6rem)] px-2 py-[clamp(0.45rem,0.8vw,0.7rem)]">
                       <span className="mono mt-[0.6em] text-[0.7rem] opacity-65">({v.number})</span>
-                      <span className="display relative block overflow-hidden text-[clamp(2rem,4.2vw,4.2rem)] leading-[1.04]">
+                      <span className="display relative block overflow-hidden text-[clamp(1.55rem,2.7vw,2.7rem)] leading-[1.06]">
                         <span className="ws-roll block">{v.title}</span>
                         <span aria-hidden className="serif-i ws-roll-b absolute inset-x-0 top-full block normal-case">
                           {v.title}
                         </span>
                       </span>
                       {/* the things we do, one at a time */}
-                      <span aria-hidden className="ws-kw mono absolute right-[clamp(1rem,2vw,2rem)] top-1/2 -translate-y-1/2 text-[0.66rem] max-md:hidden">
+                      <span aria-hidden className="ws-kw mono absolute right-[clamp(1rem,2vw,2rem)] top-1/2 -translate-y-1/2 text-[0.82rem] font-medium tracking-[0.04em] text-paper max-md:hidden">
                         {offer}
                       </span>
                     </span>
@@ -421,7 +421,7 @@ export function WhatWeDo() {
 
             {/* a mouse: what the chosen discipline is, under the list (its sketch draws itself on) */}
             {!touch && (
-              <div key={active} className="ws-fade mt-6 grid min-h-[11.5rem] gap-6 border-t border-paper/15 pt-6 md:grid-cols-[minmax(0,1fr)_minmax(0,11rem)] md:items-end">
+              <div key={active} className="ws-fade mt-4 grid min-h-[9.5rem] gap-5 border-t border-paper/15 pt-4 md:grid-cols-[minmax(0,1fr)_minmax(0,11rem)] md:items-end">
                 <div>
                   <p className="serif-i max-w-[26ch] text-[clamp(1.3rem,2vw,1.9rem)] leading-[1.1]">{s.headline}</p>
                   <p className="mt-3 max-w-[34rem] text-[0.92rem] leading-relaxed text-paper/65">{s.description}</p>
@@ -455,7 +455,7 @@ export function WhatWeDo() {
           </div>
         </div>
 
-        <div className="mt-[clamp(2rem,3.5vw,3rem)] flex flex-wrap items-center justify-between gap-5">
+        <div className="mt-[clamp(1.25rem,2.2vw,2rem)] flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-[26rem] text-[1rem] leading-snug text-paper/65">Not sure which one you need? Pick the pieces you want, or just tell us the goal.</p>
           <div className="flex flex-wrap gap-3">
             <a href="#pick" data-cursor="Pick" className="mono inline-flex items-center gap-3 rounded-full border border-paper/30 px-7 py-4 text-[0.74rem] transition-colors hover:border-paper hover:bg-paper hover:text-ink">

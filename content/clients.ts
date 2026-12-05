@@ -11,6 +11,7 @@
  *   tag   — optional short line of what we did for them, e.g. "Branding · Events"
  *   year  — optional year we started working together
  *   href  — optional link (their site, or the case study on /work)
+ *   priority — true for the five or six brands to feature first (listed in the order they should appear); the rest follow in the moving wall
  */
 
 export interface Client {
@@ -19,6 +20,8 @@ export interface Client {
   tag?: string;
   year?: number;
   href?: string;
+  /** one of the five or six priority brands: these are featured first, in the order they are listed here */
+  priority?: boolean;
 }
 
 export const clients: Client[] = [];

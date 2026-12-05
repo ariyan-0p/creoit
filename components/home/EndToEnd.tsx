@@ -12,7 +12,7 @@
 
 import { useRef, type CSSProperties, type PointerEvent } from "react";
 import { useGSAP } from "@gsap/react";
-import { gsap } from "@/lib/gsap";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { PixelIcon } from "@/components/ui/PixelIcon";
 
 type Stage = { no: string; name: string; line: string; icon: string; chips: string[]; text: string; look: string; rot: number; y: number };
@@ -82,13 +82,80 @@ export function EndToEnd() {
     e.currentTarget.style.setProperty("--rx", "0deg");
   };
 
+  /** move the phone row by whole cards (also used with reduced motion, when the focus effects are off) */
+  const goBy = (d: number) => {
+    const ul = root.current?.querySelector<HTMLElement>(".ee-row");
+    if (!ul) return;
+    const c = ul.children[1] as HTMLElement | undefined;
+    const pitch = c ? c.offsetLeft - (ul.children[0] as HTMLElement).offsetLeft : ul.clientWidth;
+    ul.scrollBy({ left: d * pitch, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
-      // phones: no pin, the cards just rise in as the row comes into view
+      // phones and tablets: the same build-up, played when the row comes into view (no pin, so the page always scrolls past), then
+      // a swipeable row where the card nearest the middle takes the focus, as it does on the desktop
       mm.add("(max-width: 1023.98px) and (prefers-reduced-motion: no-preference)", () => {
-        gsap.from(".ee-card", { opacity: 0, y: 60, rotate: 4, duration: 0.9, stagger: 0.1, ease: "power3.out", scrollTrigger: { trigger: ".ee-row", start: "top 88%", once: true } });
+        const ul = root.current?.querySelector<HTMLElement>(".ee-row");
+        if (!ul) return;
+        const cards = gsap.utils.toArray<HTMLElement>(".ee-card", ul);
+        const pdots = gsap.utils.toArray<HTMLElement>(".ee-pd", root.current!);
+        const prev = root.current!.querySelector<HTMLButtonElement>(".ee-prev");
+        const next = root.current!.querySelector<HTMLButtonElement>(".ee-next");
+        const n = cards.length;
+        const pitch = () => (cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
+        let cur = -1;
+        let built = false;
+
+        // focus: nearest the middle = full size and sharp; the others sit back, a little crooked
+        const focus = () => {
+          const p = Math.max(0, Math.min(n - 1, ul.scrollLeft / pitch()));
+          cards.forEach((c, i) => {
+            const f = Math.max(0, 1 - Math.abs(p - i));
+            gsap.set(c.querySelector(".ee-slot"), { scale: 0.88 + 0.12 * f, opacity: 0.55 + 0.45 * f, rotation: (i - p) * 2.4 });
+          });
+          const a = Math.round(p);
+          if (a !== cur) {
+            cur = a;
+            pdots.forEach((d, i) => d.classList.toggle("on", i === a));
+            if (prev) prev.disabled = a === 0;
+            if (next) next.disabled = a === n - 1;
+            if (built) {
+              const c = cards[a];
+              gsap.fromTo(c.querySelector(".ee-body"), { opacity: 0.35, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", overwrite: true });
+              gsap.fromTo(c.querySelector(".ee-ring"), { scale: 0.7, opacity: 0.7 }, { scale: 1.35, opacity: 0, duration: 0.7, ease: "power2.out", overwrite: true });
+            }
+          }
+        };
+        let raf = 0;
+        const onScroll = () => {
+          if (!raf) raf = requestAnimationFrame(() => ((raf = 0), focus()));
+        };
+        ul.addEventListener("scroll", onScroll, { passive: true });
+        focus();
+
+        // the build-up: each card flies in from the right, swings flat, lands with a thud and a ring
+        const tl = gsap.timeline({ paused: true, onComplete: () => (built = true) });
+        cards.forEach((c, i) => {
+          const at = i * 0.16;
+          tl.fromTo(c, { x: 150 + i * 30, y: 40 + (i % 2) * 30, rotation: 20, rotationY: -50, scale: 0.7, opacity: 0, transformPerspective: 900 }, { x: 0, y: 0, rotation: 0, rotationY: 0, scale: 1, opacity: 1, duration: 1.1, ease: "power3.out" }, at);
+          tl.fromTo(c.querySelector(".ee-ring"), { scale: 0.5, opacity: 0.8 }, { scale: 1.5, opacity: 0, duration: 0.6, ease: "power2.out", immediateRender: false }, at + 0.8);
+          tl.fromTo(c.querySelector(".ee-body"), { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, at + 0.55);
+        });
+        gsap.set(cards, { opacity: 0 });
+        const st = ScrollTrigger.create({ trigger: ul, start: "top 82%", once: true, onEnter: () => tl.play() });
+        gsap.from(".ee-ctrl", { opacity: 0, y: 20, duration: 0.7, delay: 0.6, ease: "power3.out", scrollTrigger: { trigger: ul, start: "top 82%", once: true } });
+
+        return () => {
+          ul.removeEventListener("scroll", onScroll);
+          cancelAnimationFrame(raf);
+          st.kill();
+          tl.kill();
+          gsap.set(cards, { clearProps: "all" });
+          cards.forEach((c) => gsap.set(c.querySelector(".ee-slot"), { clearProps: "all" }));
+        };
       });
 
       // desktop: the pinned build-up
@@ -179,7 +246,7 @@ export function EndToEnd() {
         </p>
 
         {/* the cards: a swipeable row on a phone, the overlapping build-up on a desktop */}
-        <ul className="ee-row ee-scroll -mx-[var(--pad)] flex snap-x snap-mandatory gap-4 overflow-x-auto px-[var(--pad)] pb-4 lg:mx-0 lg:justify-center lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-0" aria-label="The four stages">
+        <ul className="ee-row ee-scroll -mx-[var(--pad)] flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-[calc((100vw-min(78vw,23rem))/2)] pb-4 lg:mx-0 lg:justify-center lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-0" aria-label="The four stages">
           {stages.map((s, i) => (
             <li
               key={s.no}
@@ -191,7 +258,7 @@ export function EndToEnd() {
               <div className="ee-slot lg:[rotate:var(--r)] lg:[translate:0_var(--y)]">
                 {/* the streak of light it trails, and the ring it throws on landing */}
                 <span aria-hidden className="ee-streak pointer-events-none absolute right-full top-[46%] h-[0.6rem] w-[34vw] -translate-y-1/2 bg-gradient-to-l from-lilac to-transparent opacity-0 max-lg:hidden" />
-                <span aria-hidden className="ee-ring pointer-events-none absolute inset-0 rounded-[1.8rem] border-2 border-lilac opacity-0 max-lg:hidden" />
+                <span aria-hidden className="ee-ring pointer-events-none absolute inset-0 rounded-[1.8rem] border-2 border-lilac opacity-0" />
 
                 <article className={`ee-tilt relative aspect-[3/4.6] overflow-hidden rounded-[1.8rem] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] [container-type:inline-size] ${s.look}`}>
                   {/* the big number, outlined and cropped by the corner */}
@@ -238,6 +305,30 @@ export function EndToEnd() {
             </li>
           ))}
         </ul>
+
+        {/* phones: arrows and four dots (tap one to jump to that stage) */}
+        <div className="ee-ctrl flex items-center justify-center gap-4 lg:hidden">
+          <button type="button" aria-label="Previous stage" className="ee-prev grid h-11 w-11 place-items-center rounded-full border border-paper/30 text-paper transition-opacity disabled:opacity-30" onClick={() => goBy(-1)}>
+            <span aria-hidden>←</span>
+          </button>
+          <ul className="flex items-center">
+            {stages.map((s, i) => (
+              <li key={s.no}>
+                <button
+                  type="button"
+                  aria-label={`Go to ${s.name}`}
+                  className="grid h-11 w-8 place-items-center"
+                  onClick={() => goBy(i - Number(root.current?.querySelector(".ee-pd.on")?.getAttribute("data-i") ?? 0))}
+                >
+                  <i data-i={i} className={`ee-pd ee-dot block h-[6px] w-[6px] rounded-full ${i === 0 ? "on" : ""}`} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" aria-label="Next stage" className="ee-next grid h-11 w-11 place-items-center rounded-full border border-paper/30 text-paper transition-opacity disabled:opacity-30" onClick={() => goBy(1)}>
+            <span aria-hidden>→</span>
+          </button>
+        </div>
 
         {/* where you are: four dots, lighting as the cards land */}
         <ul className="absolute bottom-[clamp(1.2rem,3vh,2rem)] left-1/2 flex -translate-x-1/2 gap-3 max-lg:hidden" aria-hidden>

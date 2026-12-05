@@ -106,24 +106,24 @@ export function Team() {
   return (
     <section ref={root} id="team" aria-labelledby="team-title" className="relative z-10">
       {/* intro */}
-      <div data-nav="light" className="tm-intro bg-paper px-[var(--pad)] pb-[clamp(3.5rem,7vw,6rem)] pt-[clamp(5rem,9vw,8rem)] text-ink">
-        <p className="mono tm-intro-in mb-8 flex items-center justify-between text-ink/55">
+      <div data-nav="light" className="tm-intro bg-paper px-[var(--pad)] pb-[clamp(2.25rem,4.5vw,3.75rem)] pt-[clamp(4rem,6.5vw,5.75rem)] text-ink">
+        <p className="mono tm-intro-in mb-5 flex items-center justify-between text-ink/55">
           <span>[ 03 ] The team</span>
           <span className="hidden sm:block">{team.length} of us, up close</span>
         </p>
-        <h2 id="team-title" className="tm-intro-in display max-w-[17ch] text-[clamp(2.4rem,6.6vw,7.2rem)] leading-[0.97]">
+        <h2 id="team-title" className="tm-intro-in display max-w-[17ch] text-[clamp(2rem,4.8vw,5rem)] leading-[0.98]">
           Different people. Different skills. <span className="serif-i text-[1.08em] text-signal">One direction.</span>
         </h2>
-        <div className="tm-intro-in mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div className="tm-intro-in mt-6 flex flex-wrap items-center gap-x-8 gap-y-3">
           <Pill href="/team" tone="signal" cursor="Meet">
             See our whole team
           </Pill>
-          <p className="max-w-xs text-[0.95rem] leading-relaxed text-ink/65">Scroll to meet the people behind what people remember.</p>
+          <p className="max-w-xs text-[0.92rem] leading-snug text-ink/65">Scroll to meet the people behind the work.</p>
         </div>
       </div>
 
       {/* the deck */}
-      <div>
+      <div className="bg-ink pb-[3svh]">
         {MEMBERS.map((m, i) => {
           const th = THEMES[i % THEMES.length];
           const hasName = m.name !== "Team Member";
@@ -131,13 +131,13 @@ export function Team() {
           return (
             <div
               key={m.id}
-              className="tm-slide sticky top-0 h-[100svh] [@media(max-height:560px)]:static [@media(max-height:560px)]:h-auto"
+              className="tm-slide sticky top-[3svh] mb-[3svh] h-[86svh] [@media(max-height:560px)]:static [@media(max-height:560px)]:h-auto"
               style={{ zIndex: i + 1 }}
             >
               <article
                 data-nav={th.nav}
                 aria-label={`${hasName ? m.name : m.role}, ${m.role}`}
-                className={`tm-card relative flex h-full flex-col justify-between overflow-hidden rounded-t-[1.75rem] px-[var(--pad)] pb-6 pt-[5.25rem] md:pb-[clamp(4.5rem,7vw,5.75rem)] md:pt-[clamp(5.5rem,8vw,7rem)] [@media(max-height:560px)]:h-auto [@media(max-height:560px)]:min-h-[100svh] ${th.bg} ${th.text}`}
+                className={`tm-card relative flex h-full flex-col justify-between overflow-hidden rounded-[1.75rem] px-[var(--pad)] pb-5 pt-[4.25rem] md:pb-[clamp(2.5rem,4vw,3.5rem)] md:pt-[clamp(4.5rem,6vw,5.5rem)] [@media(max-height:560px)]:h-auto [@media(max-height:560px)]:min-h-[100svh] ${th.bg} ${th.text}`}
               >
                 <div aria-hidden className="tm-dim pointer-events-none absolute inset-0 z-20 bg-ink opacity-0" />
 
@@ -157,7 +157,7 @@ export function Team() {
 
                 <div className="flex min-h-0 flex-1 flex-col gap-4 pt-4 lg:grid lg:flex-none lg:grid-cols-[minmax(0,44rem)_auto] lg:items-end lg:justify-center lg:gap-x-[clamp(3rem,6vw,7rem)] lg:pt-0">
                   <div>
-                    <h3 className="tm-k display max-w-[12ch] text-[clamp(2rem,9.4vw,3.2rem)] leading-[0.95] md:text-[clamp(2.6rem,6.4vw,7rem)]">
+                    <h3 className="tm-k display max-w-[12ch] text-[clamp(2rem,9.4vw,3.2rem)] leading-[0.95] md:text-[clamp(2.4rem,5.2vw,5.4rem)]">
                       {hasName ? m.name : m.role}
                     </h3>
                     {m.quote && (
@@ -211,7 +211,7 @@ export function Team() {
                       <Portrait
                         photo={m.photo}
                         label={hasName ? m.name : m.role}
-                        className={`tm-frame h-full w-full rounded-[1.5rem] lg:aspect-[4/5] lg:h-auto lg:w-[min(36vw,34rem)] lg:max-h-[72svh] lg:rounded-[1.75rem] ${th.frame}`}
+                        className={`tm-frame h-full w-full rounded-[1.5rem] lg:aspect-[4/5] lg:h-auto lg:w-[min(36vw,34rem)] lg:max-h-[62svh] lg:rounded-[1.75rem] ${th.frame}`}
                       />
                     </div>
                   </div>

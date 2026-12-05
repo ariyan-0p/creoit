@@ -10,11 +10,13 @@
  * The data lives in content/catalogue.ts.
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { catalogue, categories, byId, priceLabel, type CatalogueItem } from "@/content/catalogue";
 import { PixelIcon } from "@/components/ui/PixelIcon";
+import { useLenis } from "@/providers/SmoothScrollProvider";
 
 type Step = "list" | "form" | "sent";
 type Chosen = CatalogueItem & { qty: number };
@@ -33,43 +35,210 @@ function useColumns() {
   );
 }
 
+/** a restrained colour for each category's tile: always from the CREOIT palette (purple, lilac, ink), alternating so the grid has rhythm */
+const TONES = [
+  { tile: "from-paper to-[#ece6ff]", icon: "text-signal", bar: "bg-signal" },
+  { tile: "from-paper to-[#f4f1fb]", icon: "text-ink", bar: "bg-ink" },
+  { tile: "from-paper to-[#e4dcff]", icon: "text-[#4a22d9]", bar: "bg-lilac" },
+  { tile: "from-paper to-[#f4f1fb]", icon: "text-signal", bar: "bg-signal" },
+  { tile: "from-paper to-[#ece6ff]", icon: "text-ink", bar: "bg-ink" },
+] as const;
+
 /**
- * The folder that opens under a row of icons, like opening a folder on a phone's home screen: a lens of light grows out from the
- * icon you pressed (a small notch points back at it), the row pushes the rest of the page down, and the cards inside rise in.
+ * A category opens as a compact pop-up (a bottom sheet on a phone, a centred panel on a desktop) with its own scroll area, so the
+ * page itself stays short. Escape, the backdrop, Close and Done all dismiss it, focus is kept inside while it is open, and on
+ * close focus goes back to the category that opened it.
  */
-function Drawer({ open, notch, children }: { open: boolean; notch: number; children: ReactNode }) {
-  const wrap = useRef<HTMLDivElement>(null);
-  const first = useRef(true);
+function CategoryPopup({
+  catId,
+  open,
+  onClose,
+  qtyOf,
+  onAdd,
+  onChange,
+  count,
+  total,
+  onViewList,
+}: {
+  catId: string;
+  open: boolean;
+  onClose: () => void;
+  qtyOf: (id: string) => number;
+  onAdd: (o: CatalogueItem, tile: HTMLElement) => void;
+  onChange: (id: string, d: number) => void;
+  count: number;
+  total: number;
+  onViewList: () => void;
+}) {
+  const [mounted, setMounted] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const veil = useRef<HTMLDivElement>(null);
+  const lenis = useLenis();
+  const cat = catOf(catId);
+  const list = catalogue.filter((i) => i.cat === catId);
+
+  // open: mount (during render, so the first paint already has the pop-up), then animate in. close: animate out, then unmount
+  if (open && !mounted) setMounted(true);
+
   useEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
-    if (first.current) {
-      first.current = false;
-      if (!open) return;
-    }
+    if (!mounted) return;
+    const el = panel.current;
+    const bg = veil.current;
+    if (!el || !bg) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    gsap.killTweensOf([el, el.firstElementChild]);
+    const sheet = window.matchMedia("(max-width: 767.98px)").matches;
+    gsap.killTweensOf([el, bg]);
     if (open) {
-      gsap.to(el, { height: "auto", duration: still ? 0 : 0.8, ease: "expo.out" });
-      if (!still) {
-        gsap.fromTo(
-          el.firstElementChild,
-          { clipPath: `circle(0% at ${notch}% 0%)` },
-          { clipPath: `circle(150% at ${notch}% 0%)`, duration: 1, ease: "power3.out", clearProps: "clipPath" }
-        );
+      lenis?.stop();
+      document.documentElement.style.overflow = "hidden";
+      if (still) gsap.set([el, bg], { opacity: 1, y: 0, scale: 1 });
+      else {
+        gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out" });
+        gsap.fromTo(el, sheet ? { yPercent: 100 } : { y: 40, scale: 0.94, opacity: 0 }, sheet ? { yPercent: 0, duration: 0.6, ease: "expo.out" } : { y: 0, scale: 1, opacity: 1, duration: 0.55, ease: "expo.out" });
       }
-      const t = window.setTimeout(() => {
-        const dy = el.getBoundingClientRect().top - window.innerHeight * 0.34;
-        if (Math.abs(dy) > 40) window.scrollBy({ top: dy, behavior: "smooth" });
-      }, 260);
-      return () => window.clearTimeout(t);
+      el.querySelector<HTMLElement>("[data-first-focus]")?.focus({ preventScroll: true });
+    } else {
+      const done = () => {
+        setMounted(false);
+        lenis?.start();
+        document.documentElement.style.overflow = "";
+      };
+      if (still) done();
+      else {
+        gsap.to(bg, { opacity: 0, duration: 0.3 });
+        gsap.to(el, sheet ? { yPercent: 100, duration: 0.4, ease: "power3.in", onComplete: done } : { y: 30, scale: 0.96, opacity: 0, duration: 0.3, ease: "power2.in", onComplete: done });
+      }
     }
-    gsap.to(el, { height: 0, duration: still ? 0 : 0.55, ease: "power3.inOut" });
-  }, [open, notch]);
-  return (
-    <div ref={wrap} aria-hidden={!open} inert={!open} className="overflow-hidden" style={{ height: 0 }}>
-      <div>{children}</div>
-    </div>
+  }, [open, mounted, lenis]);
+
+  // never leave the page locked if the component goes away while open
+  useEffect(
+    () => () => {
+      document.documentElement.style.overflow = "";
+      lenis?.start();
+    },
+    [lenis]
+  );
+
+  // Escape closes; Tab stays inside the pop-up
+  useEffect(() => {
+    if (!open || !mounted) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const f = Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])') ?? []).filter((n) => n.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0];
+      const lastEl = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        lastEl.focus();
+      } else if (!e.shiftKey && document.activeElement === lastEl) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [open, mounted, onClose]);
+
+  if (!mounted) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[95] flex items-end justify-center md:items-center md:p-8" role="dialog" aria-modal="true" aria-label={cat.name}>
+      <div ref={veil} className="absolute inset-0 bg-ink/65" onClick={onClose} aria-hidden />
+      <div ref={panel} className="relative flex max-h-[86svh] w-full flex-col overflow-hidden rounded-t-[1.75rem] bg-[#f1ecff] text-ink shadow-[0_-20px_70px_-20px_rgba(10,10,11,0.6)] md:max-h-[82svh] md:max-w-[62rem] md:rounded-[1.75rem]">
+        <div className="flex items-start justify-between gap-4 border-b border-ink/10 px-5 py-4 sm:px-7 sm:py-5">
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[28%] bg-ink text-paper">
+              <PixelIcon name={cat.icon} className="h-[52%] w-[52%]" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="display text-[clamp(1.3rem,2.2vw,1.9rem)] leading-[1]">{cat.name}</h3>
+              <p className="mt-1.5 text-[0.9rem] leading-snug text-ink/70">{cat.blurb}</p>
+            </div>
+          </div>
+          <button type="button" data-first-focus onClick={onClose} aria-label={`Close ${cat.name}`} className="mono grid h-11 shrink-0 place-items-center rounded-full border border-ink/25 px-4 text-[0.74rem] text-ink transition-colors hover:border-signal hover:text-signal">
+            Close ✕
+          </button>
+        </div>
+
+        {/* the cards: their own scroll area */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7" data-lenis-prevent>
+          <ul key={catId} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={cat.name}>
+            {list.map((o, n) => {
+              const qty = qtyOf(o.id);
+              const on = qty > 0;
+              const p = priceLabel(o);
+              return (
+                <li key={o.id} className="pk-card" style={{ animationDelay: `${Math.min(n, 9) * 45}ms` }}>
+                  <div
+                    className={`flex h-full flex-col rounded-[1.4rem] border p-4 transition-[border-color,box-shadow,background-color] duration-300 ${
+                      on ? "border-ink bg-ink/[0.03] shadow-[0_18px_34px_-22px_rgba(10,10,11,0.55)]" : "border-ink/15 bg-paper hover:border-signal/45 hover:shadow-[0_18px_34px_-22px_rgba(106,61,255,0.55)]"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className={`pk-tile relative grid h-12 w-12 shrink-0 place-items-center rounded-[28%] border transition-colors duration-300 ${on ? "border-ink bg-ink text-paper" : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink"}`}>
+                        <PixelIcon name={cat.icon} className="pk-ico h-[52%] w-[52%]" />
+                        {on && <span className="mono absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[0.72rem] leading-none text-paper">{qty}</span>}
+                      </span>
+                      <span className="display block min-w-0 text-[1.15rem] leading-[1.1]">{o.title}</span>
+                    </div>
+                    <p className="mt-3 flex-1 text-[0.92rem] leading-snug text-ink/70">{o.scope}</p>
+                    <div className="mt-4 flex items-end justify-between gap-3">
+                      <div>
+                        {p.prefix && <span className="mono block text-[0.68rem] text-ink/60">{p.prefix}</span>}
+                        <span className="display text-[1.4rem] leading-none">{p.amount}</span>
+                        <span className="mono ml-1 text-[0.7rem] text-ink/65">/ {p.unit}</span>
+                        <span className="mono mt-1 block text-[0.66rem] text-ink/55">{modeNote[o.mode]}</span>
+                      </div>
+                      {on ? (
+                        <Stepper qty={qty} title={o.title} onChange={(d) => onChange(o.id, d)} />
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Add ${o.title} to your list`}
+                          onClick={(e) => onAdd(o, e.currentTarget.closest("li")!.querySelector<HTMLElement>(".pk-tile")!)}
+                          className="mono flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[0.74rem] text-paper transition-colors hover:bg-signal"
+                        >
+                          Add <span aria-hidden>+</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-ink/10 bg-paper px-5 py-3 sm:px-7">
+          <p className="mono text-[0.72rem] text-ink/70">
+            {count ? (
+              <>
+                <span className="text-signal">{count}</span> in your list · from ₹{total.toLocaleString("en-IN")}
+              </>
+            ) : (
+              "Nothing added yet"
+            )}
+          </p>
+          <div className="flex items-center gap-3">
+            {count > 0 && (
+              <button type="button" onClick={onViewList} className="mono min-h-11 rounded-full bg-signal px-5 text-[0.74rem] text-paper transition-[filter] hover:brightness-110 lg:hidden">
+                View list →
+              </button>
+            )}
+            <button type="button" onClick={onClose} className="mono min-h-11 rounded-full border border-ink/25 px-5 text-[0.74rem] text-ink transition-colors hover:border-signal hover:text-signal">
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }
 
@@ -80,7 +249,7 @@ const field =
 
 /** a minus, the number, a plus: minus at one removes it */
 function Stepper({ qty, title, onChange, hidden, small }: { qty: number; title: string; onChange: (delta: number) => void; hidden?: boolean; small?: boolean }) {
-  const btn = `grid place-items-center rounded-full border border-ink/20 bg-paper text-ink transition-colors hover:border-signal hover:text-signal ${small ? "h-6 w-6" : "h-7 w-7"}`;
+  const btn = `grid place-items-center rounded-full border border-ink/20 bg-paper text-ink transition-colors hover:border-signal hover:text-signal ${small ? "h-6 w-6" : "h-8 w-8"} [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10`;
   return (
     <span
       aria-hidden={hidden}
@@ -114,6 +283,7 @@ export function ServicePicker() {
   const [opened] = useState(() => Date.now());
 
   const cols = useColumns();
+  const trigger = useRef<HTMLElement | null>(null); // the category button that opened the pop-up: focus returns here
   const [open, setOpen] = useState<string | null>(null); // the folder that is open
   const [last, setLast] = useState(categories[0].id); // the last one opened, kept so a folder closes with its cards still in it
 
@@ -124,8 +294,6 @@ export function ServicePicker() {
   const qtyOf = (id: string) => items.find((i) => i.id === id)?.qty ?? 0;
   const listOpen = chosen.length > 0 || step !== "list"; // the list stays out of sight until the first thing is added
   const inCart = (catId: string) => chosen.filter((o) => o.cat === catId).reduce((t, o) => t + o.qty, 0);
-  const lastIndex = categories.findIndex((c) => c.id === last);
-  const rowOfLast = Math.floor(lastIndex / cols);
   const rows = Array.from({ length: Math.ceil(categories.length / cols) }, (_, r) => categories.slice(r * cols, r * cols + cols));
 
   useGSAP(
@@ -277,7 +445,7 @@ export function ServicePicker() {
       `}</style>
 
       {/* the white page: a lens-curved top edge, sliding up over the hero */}
-      <div className="relative overflow-hidden rounded-t-[50%_clamp(1.5rem,5vw,4.5rem)] bg-paper px-[var(--pad)] pb-[clamp(4rem,9vw,8rem)] pt-[clamp(3.6rem,6.2vw,6.2rem)] text-ink shadow-[0_-24px_70px_-24px_rgba(106,61,255,0.55)]">
+      <div className="relative overflow-hidden rounded-t-[50%_clamp(1.5rem,5vw,4.5rem)] bg-paper px-[var(--pad)] pb-[clamp(2rem,4vw,3.5rem)] pt-[clamp(3.6rem,6.2vw,6.2rem)] text-ink shadow-[0_-24px_70px_-24px_rgba(106,61,255,0.55)]">
         <div aria-hidden className="pk-dots pointer-events-none absolute inset-0" />
 
         <h2 id="pk-title" className="sr-only">
@@ -286,136 +454,53 @@ export function ServicePicker() {
 
         <div className={`relative grid grid-cols-[minmax(0,1fr)] gap-10 transition-[grid-template-columns] duration-[900ms] ease-[var(--ease)] lg:gap-0 ${listOpen ? "lg:grid-cols-[minmax(0,1fr)_25.5rem]" : "lg:grid-cols-[minmax(0,1fr)_0px]"}`}>
           <div className="min-w-0">
-            {rows.map((row, r) => {
-              const here = rowOfLast === r;
-              const items4 = catalogue.filter((i) => i.cat === last);
-              const col = here ? lastIndex - r * cols : 0;
-              return (
-                <div key={r}>
-                  <ul className={`grid gap-x-3 gap-y-10 transition-[padding] duration-500 sm:gap-x-6 ${open !== null && here ? "pb-1" : "pb-10"}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-label="Service categories">
-                    {row.map((c) => {
-                      const isOpen = open === c.id;
-                      const n = inCart(c.id);
-                      const count = catalogue.filter((i) => i.cat === c.id).length;
-                      return (
-                        <li key={c.id} className="pk-app flex justify-center">
-                          <button
-                            type="button"
-                            aria-expanded={isOpen}
-                            aria-label={`${c.name}, ${count} services`}
-                            onClick={(e) => {
-                              click(e.currentTarget.querySelector<HTMLElement>(".pk-tile")!);
-                              setLast(c.id);
-                              setOpen(isOpen ? null : c.id);
-                            }}
-                            className={`pk-btn group flex w-full max-w-[9rem] flex-col items-center gap-3 text-center transition-[opacity,transform,filter] duration-500 ${
-                              open && !isOpen ? "scale-[0.94] opacity-40 grayscale" : ""
-                            }`}
+            {rows.map((row, r) => (
+              <div key={r}>
+                <ul className="grid gap-x-3 gap-y-6 pb-6 sm:gap-x-6 sm:pb-8" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-label="Service categories">
+                  {row.map((c, k) => {
+                    const idx = r * cols + k;
+                    const tone = TONES[idx % TONES.length];
+                    const isOpen = open === c.id;
+                    const n = inCart(c.id);
+                    const count = catalogue.filter((i) => i.cat === c.id).length;
+                    return (
+                      <li key={c.id} className="pk-app flex justify-center">
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          aria-expanded={isOpen}
+                          aria-label={`${c.name}, ${count} services`}
+                          onClick={(e) => {
+                            trigger.current = e.currentTarget;
+                            click(e.currentTarget.querySelector<HTMLElement>(".pk-tile")!);
+                            setLast(c.id);
+                            setOpen(c.id);
+                          }}
+                          className="pk-btn group flex w-full max-w-[9rem] flex-col items-center gap-2.5 text-center"
+                        >
+                          <span
+                            className={`pk-tile relative grid aspect-square w-[clamp(3.9rem,6.6vw,6.2rem)] place-items-center rounded-[28%] border border-ink/10 bg-gradient-to-b ${tone.tile} ${tone.icon} shadow-[0_10px_24px_-14px_rgba(40,20,90,0.55)] transition-[border-color,box-shadow,transform] duration-300 group-hover:-translate-y-1 group-hover:border-signal/50 group-hover:shadow-[0_16px_30px_-14px_rgba(106,61,255,0.6)] group-focus-visible:border-signal`}
                           >
+                            <PixelIcon name={c.icon} className="pk-ico h-[48%] w-[48%]" />
                             <span
-                              className={`pk-tile relative grid aspect-square w-[clamp(4rem,6.6vw,6.6rem)] place-items-center rounded-[28%] border transition-[background-color,color,border-color,box-shadow,transform] duration-300 group-hover:-translate-y-1 ${
-                                isOpen
-                                  ? "border-signal bg-ink text-paper shadow-[0_0_0_4px_rgba(106,61,255,0.28),0_18px_32px_-12px_rgba(106,61,255,0.75)]"
-                                  : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink shadow-[0_10px_24px_-14px_rgba(40,20,90,0.55)] group-hover:border-signal/50 group-hover:shadow-[0_16px_30px_-14px_rgba(106,61,255,0.6)]"
+                              aria-hidden
+                              className={`mono absolute -right-1.5 -top-1.5 grid h-[1.45rem] min-w-[1.45rem] place-items-center rounded-full border px-1 text-[0.78rem] leading-none transition-colors duration-300 ${
+                                n ? "border-signal bg-signal text-paper" : "border-ink/15 bg-paper text-ink/70 shadow-sm group-hover:border-signal group-hover:text-signal"
                               }`}
                             >
-                              <PixelIcon name={c.icon} className={`pk-ico h-[48%] w-[48%] ${isOpen ? "pk-ico-on" : ""}`} />
-                              <span
-                                aria-hidden
-                                className={`mono absolute -right-1.5 -top-1.5 grid h-[1.45rem] min-w-[1.45rem] place-items-center rounded-full border px-1 text-[0.78rem] leading-none transition-colors duration-300 ${
-                                  n ? "border-signal bg-signal text-paper" : "border-ink/15 bg-paper text-ink/70 shadow-sm group-hover:border-signal group-hover:text-signal"
-                                }`}
-                              >
-                                {n || count}
-                              </span>
+                              {n || count}
                             </span>
-                            <span className="mono max-w-full text-[0.62rem] leading-[1.35] tracking-[0.1em] text-ink/80 sm:text-[0.68rem]">{c.name}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  <Drawer open={open !== null && here} notch={((col + 0.5) / cols) * 100}>
-                    {here && (
-                      <div className="pb-12">
-                        {/* the notch points back at the icon that was pressed */}
-                        <div aria-hidden className="relative h-4">
-                          <span className="absolute bottom-0 h-4 w-8 bg-[#f1ecff]" style={{ left: `calc(${((col + 0.5) / cols) * 100}% - 1rem)`, clipPath: "polygon(50% 0,100% 100%,0 100%)" }} />
-                        </div>
-                        <div className="rounded-[1.8rem] bg-[#f1ecff] p-5 sm:p-7">
-                          <div className="mb-6 flex items-start justify-between gap-4">
-                            <div className="flex items-center gap-4">
-                              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[28%] bg-ink text-paper">
-                                <PixelIcon name={catOf(last).icon} className="h-[52%] w-[52%]" />
-                              </span>
-                              <div>
-                                <h3 className="display text-[clamp(1.4rem,2.3vw,2.1rem)] leading-[1]">{catOf(last).name}</h3>
-                                <p className="mt-1.5 text-[0.92rem] leading-snug text-ink/60">{catOf(last).blurb}</p>
-                              </div>
-                            </div>
-                            <button type="button" onClick={() => setOpen(null)} aria-label="Close this folder" className="mono shrink-0 rounded-full border border-ink/20 px-4 py-2 text-[0.66rem] text-ink/70 transition-colors hover:border-signal hover:text-signal">
-                              Close ✕
-                            </button>
-                          </div>
-                          <ul key={last} className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${listOpen ? "" : "xl:grid-cols-3"}`} aria-label={catOf(last).name}>
-              {items4.map((o, n) => {
-                const qty = qtyOf(o.id);
-                const on = qty > 0;
-                const p = priceLabel(o);
-                return (
-                  <li key={o.id} className="pk-card" style={{ animationDelay: `${Math.min(n, 9) * 45}ms` }}>
-                    <div
-                      className={`flex h-full flex-col rounded-[1.4rem] border p-4 transition-[border-color,box-shadow,background-color] duration-300 ${
-                        on ? "border-ink bg-ink/[0.03] shadow-[0_18px_34px_-22px_rgba(10,10,11,0.55)]" : "border-ink/12 bg-paper hover:border-signal/45 hover:shadow-[0_18px_34px_-22px_rgba(106,61,255,0.55)]"
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <span
-                          className={`pk-tile relative grid h-12 w-12 shrink-0 place-items-center rounded-[28%] border transition-colors duration-300 ${
-                            on ? "border-ink bg-ink text-paper" : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink"
-                          }`}
-                        >
-                          <PixelIcon name={catOf(o.cat).icon} className="pk-ico h-[52%] w-[52%]" />
-                          {on && <span className="mono absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[0.7rem] leading-none text-paper">{qty}</span>}
-                        </span>
-                        <span className="min-w-0">
-                                                    <span className="display block text-[1.12rem] leading-[1.1]">{o.title}</span>
-                        </span>
-                      </div>
-                      <p className="mt-3 flex-1 text-[0.86rem] leading-snug text-ink/60">{o.scope}</p>
-                      <div className="mt-4 flex items-end justify-between gap-3">
-                        <div>
-                          {p.prefix && <span className="mono block text-[0.6rem] text-ink/45">{p.prefix}</span>}
-                          <span className="display text-[1.35rem] leading-none">{p.amount}</span>
-                          <span className="mono ml-1 text-[0.62rem] text-ink/50">/ {p.unit}</span>
-                          <span className="mono mt-1 block text-[0.58rem] text-ink/40">{modeNote[o.mode]}</span>
-                        </div>
-                        {on ? (
-                          <Stepper qty={qty} title={o.title} onChange={(d) => change(o.id, d)} />
-                        ) : (
-                          <button
-                            type="button"
-                            aria-label={`Add ${o.title} to your list`}
-                            onClick={(e) => press(o, e.currentTarget.closest("li")!.querySelector<HTMLElement>(".pk-tile")!)}
-                            className="mono flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-[0.7rem] text-paper transition-colors hover:bg-signal"
-                          >
-                            Add <span aria-hidden>+</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-                          </ul>
-                        </div>
-                      </div>
-                    )}
-                  </Drawer>
-                </div>
-              );
-            })}
+                          </span>
+                          {/* the readable name, with a small palette accent */}
+                          <span className={`h-[3px] w-5 rounded-full ${tone.bar}`} aria-hidden />
+                          <span className="max-w-full text-[0.8rem] font-medium leading-[1.25] text-ink sm:text-[0.9rem]">{c.name}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
           </div>
 
           {/* the list: beside the store, following you down the page */}
@@ -424,6 +509,25 @@ export function ServicePicker() {
           </aside>
         </div>
       </div>
+
+      <CategoryPopup
+        catId={last}
+        open={open !== null}
+        onClose={() => {
+          setOpen(null);
+          const t = trigger.current;
+          window.setTimeout(() => t?.focus({ preventScroll: true }), 50);
+        }}
+        qtyOf={qtyOf}
+        onAdd={press}
+        onChange={change}
+        count={chosen.reduce((t, o) => t + o.qty, 0)}
+        total={chosen.reduce((t, o) => t + o.price * o.qty, 0)}
+        onViewList={() => {
+          setOpen(null);
+          setSheet(true);
+        }}
+      />
 
       {/* phones: a bar that shows what is in the list, opening the list as a sheet */}
       {barOn && chosen.length > 0 && !sheet && (

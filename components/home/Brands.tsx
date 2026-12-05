@@ -41,7 +41,7 @@ const LOOKS = [
   "bg-[#f1ecff] text-ink border-ink/10",
 ];
 
-function Tile({ c, i, n }: { c: Client; i: number; n: number }) {
+function Tile({ c, i, n, fill }: { c: Client; i: number; n: number; fill?: boolean }) {
   const look = LOOKS[i % LOOKS.length];
   const inner = (
     <>
@@ -70,7 +70,7 @@ function Tile({ c, i, n }: { c: Client; i: number; n: number }) {
       <span aria-hidden className="br-flood pointer-events-none absolute inset-0 z-0 translate-y-full bg-signal transition-transform duration-500 ease-[var(--ease)] group-hover:translate-y-0" />
     </>
   );
-  const cls = `br-tile group relative flex aspect-[16/10] w-[clamp(15rem,23vw,23rem)] shrink-0 flex-col justify-between overflow-hidden rounded-[1.5rem] border p-5 transition-colors duration-500 hover:text-paper ${look}`;
+  const cls = `br-tile group relative flex aspect-[16/10] ${fill ? "w-full" : "w-[clamp(15rem,23vw,23rem)] shrink-0"} flex-col justify-between overflow-hidden rounded-[1.5rem] border p-5 transition-colors duration-500 hover:text-paper ${look}`;
   return c.href ? (
     <a href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className={cls}>
       {inner}
@@ -84,6 +84,9 @@ export function Brands() {
   const root = useRef<HTMLElement>(null);
   const real = realClients.length > 0;
   const list = real ? realClients : SAMPLES;
+  // the priority brands (five or six, in the order supplied) are featured first; everyone else follows in the moving wall
+  const featured = real ? realClients.filter((c) => c.priority).slice(0, 6) : [];
+  const rest = featured.length ? realClients.filter((c) => !featured.includes(c)) : list;
 
   useGSAP(
     () => {
@@ -143,7 +146,8 @@ export function Brands() {
   if (!real && process.env.NODE_ENV === "production") return null;
 
   // enough tiles per half that a row always covers a wide screen, shifted so the three rows do not line up
-  const half = Array.from({ length: Math.ceil(10 / list.length) }).flatMap(() => list);
+  const wallList = rest.length ? rest : list;
+  const half = Array.from({ length: Math.ceil(10 / wallList.length) }).flatMap(() => wallList);
   const rowsOf = [0, 4, 8].map((shift) => half.map((_, i) => half[(i + shift) % half.length]));
 
   return (
@@ -172,6 +176,17 @@ export function Brands() {
           </p>
         </div>
 
+        {/* the priority brands: a still grid, in the order supplied */}
+        {featured.length > 0 && (
+          <ul className="mt-[clamp(2rem,4vw,3.5rem)] grid grid-cols-2 gap-3 px-[var(--pad)] md:grid-cols-3 md:gap-5" aria-label="Featured brands">
+            {featured.map((c, i) => (
+              <li key={c.name} className="br-feat">
+                <Tile c={c} i={i} n={featured.length} fill />
+              </li>
+            ))}
+          </ul>
+        )}
+
         {/* the wall: three rows, each going its own way */}
         <div className="br-wall relative mt-[clamp(2.5rem,5vw,4.5rem)] space-y-4 [@media(hover:hover)]:[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)] md:space-y-5" aria-label="Our brands">
           {rowsOf.map((row, r) => (
@@ -180,7 +195,7 @@ export function Brands() {
                 {[0, 1].map((dup) => (
                   <div key={dup} className="flex shrink-0 gap-4 pr-4 md:gap-5 md:pr-5" aria-hidden={dup === 1 || undefined}>
                     {row.map((c, i) => (
-                      <Tile key={`${dup}-${i}`} c={c} i={i} n={list.length} />
+                      <Tile key={`${dup}-${i}`} c={c} i={i} n={wallList.length} />
                     ))}
                   </div>
                 ))}
