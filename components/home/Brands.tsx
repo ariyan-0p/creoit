@@ -74,7 +74,7 @@ function Tile({ c, i, n, fill }: { c: Client; i: number; n: number; fill?: boole
       <span aria-hidden className={`br-flood pointer-events-none absolute inset-0 z-0 translate-y-full ${c.logo ? "bg-[#e4dcff]" : "bg-signal"} transition-transform duration-500 ease-[var(--ease)] group-hover:translate-y-0`} />
     </>
   );
-  const cls = `br-tile group relative flex aspect-[16/10] ${fill ? "w-full" : "w-[clamp(15rem,23vw,23rem)] shrink-0"} flex-col justify-between overflow-hidden rounded-[1.5rem] border p-5 transition-colors duration-500 ${c.logo ? "" : "hover:text-paper"} ${look}`;
+  const cls = `br-tile group relative flex ${fill ? "min-h-[10.5rem] w-full max-md:p-4 md:aspect-[16/10]" : "aspect-[16/10] w-[clamp(15rem,23vw,23rem)] shrink-0"} flex-col justify-between overflow-hidden rounded-[1.5rem] border p-5 transition-colors duration-500 ${c.logo ? "" : "hover:text-paper"} ${look}`;
   return c.href ? (
     <a href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className={cls}>
       {inner}
