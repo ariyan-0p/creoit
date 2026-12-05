@@ -189,7 +189,7 @@ export function Team() {
                   </span>
                 </div>
 
-                <div className="flex min-h-0 flex-1 flex-col gap-4 pt-4 lg:grid lg:flex-none lg:grid-cols-[minmax(0,44rem)_auto] lg:items-end lg:justify-center lg:gap-x-[clamp(3rem,6vw,7rem)] lg:pt-0">
+                <div className="flex min-h-0 flex-1 flex-col gap-4 pt-4 group-data-[grow=true]/slide:flex-none group-data-[grow=true]/slide:gap-5 lg:grid lg:flex-none lg:grid-cols-[minmax(0,44rem)_auto] lg:items-end lg:justify-center lg:gap-x-[clamp(3rem,6vw,7rem)] lg:pt-0">
                   <div>
                     <h3 className="tm-k display max-w-[12ch] text-[clamp(2rem,9.4vw,3.2rem)] leading-[0.95] md:text-[clamp(2.4rem,5.2vw,5.4rem)]">
                       {hasName ? m.name : m.role}

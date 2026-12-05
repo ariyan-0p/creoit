@@ -529,9 +529,10 @@ export function ServicePicker() {
         }}
       />
 
-      {/* phones: a bar that shows what is in the list, opening the list as a sheet */}
-      {barOn && chosen.length > 0 && !sheet && (
-        <div className="fixed inset-x-3 bottom-3 z-40 lg:hidden">
+      {/* phones: a bar that shows what is in the list, opening the list as a sheet. Both are drawn on <body>: inside this section the next
+          section would paint over them */}
+      {barOn && chosen.length > 0 && !sheet && createPortal(
+        <div className="fixed inset-x-3 bottom-3 z-[90] lg:hidden">
           <button
             type="button"
             onClick={() => setSheet(true)}
@@ -545,15 +546,17 @@ export function ServicePicker() {
             </span>
             <span className="mono">Enquire →</span>
           </button>
-        </div>
+        </div>,
+        document.body
       )}
-      {sheet && (
-        <div className="fixed inset-0 z-[80] flex items-end lg:hidden" role="dialog" aria-modal="true" aria-label="Your list">
+      {sheet && createPortal(
+        <div className="fixed inset-0 z-[96] flex items-end lg:hidden" role="dialog" aria-modal="true" aria-label="Your list">
           <button type="button" aria-label="Close" className="absolute inset-0 bg-ink/60" onClick={() => setSheet(false)} />
           <div className="relative max-h-[88svh] w-full overflow-hidden bg-paper text-ink" data-lenis-prevent>
             {panel}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

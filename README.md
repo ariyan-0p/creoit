@@ -34,3 +34,12 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Brands on the home page
+
+The brand logos come from the CREOIT API (managed in the admin under **Website Brands**), not from a file in this repo. Environment (in `/etc/creoit/web.env` on the server):
+
+- `BRANDS_API_URL` — the API address, `https://api.creoit.in` (default).
+- `REVALIDATE_SECRET` — the same secret as the API's `SITE_REVALIDATE_SECRET`; lets the API refresh the section immediately through `POST /api/revalidate`. The section also refreshes by itself every minute.
+
+With no published brands the section is hidden. `?webgl=off` on any page shows the no-WebGL fallbacks (hero lights, globe) for testing.

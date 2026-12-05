@@ -286,7 +286,7 @@ function PhoneRow() {
             {packages.map((p, i) => (
               <li key={p.id}>
                 <button type="button" onClick={() => to.current(i)} aria-current={active === i} className={`pg-step mono flex min-h-11 items-center gap-1.5 text-[0.64rem] text-paper ${active === i ? "on" : ""}`}>
-                  <span className="text-lilac">{p.no}</span> {p.name}
+                  <span className="text-lilac">{p.no}</span> <span className="max-[400px]:sr-only">{p.name}</span>
                 </button>
               </li>
             ))}
