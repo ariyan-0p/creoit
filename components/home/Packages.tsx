@@ -211,13 +211,14 @@ function PhoneRow() {
     const cards = Array.from(ul.querySelectorAll<HTMLElement>(".pg-card"));
     const n = cards.length;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const pitch = () => (cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
+    const pitch = () => (cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 0) || 1; // 0 while the row is hidden (desktop)
     let cur = -1;
     let seen = false; // the first reveal waits until the row is on screen
     let raf = 0;
 
     const apply = () => {
       raf = 0;
+      if (!ul.offsetParent) return; // the phone row is hidden on a desktop: nothing to do
       const p = Math.max(0, Math.min(n - 1, ul.scrollLeft / pitch()));
       if (!reduce) {
         cards.forEach((c, i) => {
@@ -247,6 +248,7 @@ function PhoneRow() {
           start: "top 80%",
           once: true,
           onEnter: () => {
+            if (!ul.offsetParent) return;
             seen = true;
             reveal(cards[Math.max(0, cur)]);
           },
@@ -378,7 +380,7 @@ function RateCards() {
                 aria-expanded={shown}
                 onClick={() => setOpen(shown ? null : i)}
                 onBlur={() => setOpen((c) => (c === i ? null : c))}
-                className={`pg-rc group relative flex h-[13.5rem] w-full flex-col justify-between overflow-hidden rounded-[1.5rem] border p-5 text-left transition-[border-color,background-color] duration-500 ${
+                className={`pg-rc group relative flex h-[13.5rem] w-full flex-col gap-3 overflow-hidden rounded-[1.5rem] border p-5 text-left transition-[border-color,background-color] duration-500 ${
                   shown ? "border-lilac/70 bg-signal/25" : "border-paper/15 bg-paper/[0.04] hover:border-lilac/50 focus-visible:border-lilac/70"
                 }`}
                 data-open={shown}
@@ -388,6 +390,7 @@ function RateCards() {
                   <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full border border-paper/25 text-[0.8rem] leading-none transition-transform duration-500 group-hover:rotate-45 group-data-[open=true]:rotate-45">+</span>
                 </span>
                 <span className="display text-[1.3rem] leading-[1.08] text-paper">{r.service}</span>
+                {/* (the title sits at the top so the rate that slides up from the bottom never covers it) */}
                 {/* the rate: slides up over the card on hover / focus / tap */}
                 <span className="pg-rc-fee absolute inset-x-0 bottom-0 flex translate-y-full flex-col gap-1 bg-lilac px-5 py-4 text-ink transition-transform duration-500 ease-[var(--ease)] group-hover:translate-y-0 group-focus-visible:translate-y-0 group-data-[open=true]:translate-y-0">
                   <span className="mono text-[0.58rem] opacity-70">{starting ? "Starting rate" : r.fee === "Custom quotation" ? "Quoted per project" : "Rate"}</span>

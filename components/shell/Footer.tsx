@@ -13,7 +13,7 @@ import { Clock } from "./Clock";
 export function Footer() {
   return (
     <footer
-      className="fixed inset-x-0 bottom-0 z-0 flex flex-col justify-between overflow-hidden bg-deep px-[var(--pad)] pb-12 pt-10 text-paper md:pb-14 md:pt-14"
+      className="fixed inset-x-0 bottom-0 z-0 flex flex-col justify-between overflow-hidden bg-deep px-[var(--pad)] pb-14 pt-10 text-paper md:pb-14 md:pt-14"
       style={{ height: "var(--footer-h)" }}
     >
       <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end md:gap-10">

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 /**
  * PM2 process file — keeps the site running, restarts it on a crash, and
  * brings it back after a server reboot (see `pm2 startup`).
