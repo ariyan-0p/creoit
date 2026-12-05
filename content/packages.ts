@@ -87,7 +87,15 @@ export const packages: Pack[] = [
 ];
 
 /** the add-on that sits beside every retainer */
-export const metaAddon = { title: "Meta ads management / lead generation", price: 15000, unit: "month", note: "Separate for every retainer" };
+/** revised 5 Dec 2026 (was a flat ₹15,000 / month): now quoted "From ₹25,000 / month", always separate from the retainers and from ad spend */
+export const metaAddon = {
+  title: "Meta ads management / lead generation",
+  price: 25000,
+  from: true,
+  unit: "month",
+  note: "Separate for every retainer",
+  spend: "Ad spend is paid directly to Meta and is not part of this fee.",
+};
 
 /** the individual service rate card (page 4) */
 export const rateCard: { service: string; fee: string; from?: boolean }[] = [

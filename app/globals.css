@@ -338,7 +338,11 @@ html.menu-open {
 
 /* footer height (curtain reveal) */
 :root {
-  --footer-h: max(100svh, 40rem);
+  /* compact: just what the footer holds. The curtain (Shell's bottom margin) uses the same value, so there is never blank space or overlap */
+  --footer-h: clamp(27rem, 56svh, 34rem);
+}
+@media (max-width: 767.98px) {
+  :root { --footer-h: 36rem; }
 }
 
 /* ---------- Off-screen sections do not animate (see PausePaint) ---------- */

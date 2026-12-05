@@ -45,15 +45,15 @@ export function LetsWork() {
         @media (prefers-reduced-motion:reduce){.lw-dot{animation:none}}
       `}</style>
 
-      <div className="lw-frame relative h-[max(34rem,88svh)] overflow-hidden rounded-[1.2rem] bg-deep">
+      <div className="lw-frame relative h-[max(27rem,64svh)] max-md:h-[max(30rem,70svh)] overflow-hidden rounded-[1.2rem] bg-deep">
         <div aria-hidden className="lw-photo absolute inset-[-6%] bg-cover bg-center will-change-transform" />
         {/* darken the left (where the words are) and the edges, like a lit stage */}
         <div aria-hidden className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,0,20,0.86)_0%,rgba(10,0,20,0.45)_45%,rgba(10,0,20,0.1)_100%)]" />
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_90%_at_60%_50%,transparent_40%,rgba(5,0,12,0.75)_100%)]" />
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay [@media(hover:none)]:hidden [background-image:radial-gradient(#fff_1px,transparent_1.2px)] [background-size:4px_4px]" />
 
-        <div className="relative z-10 flex h-full flex-col justify-between px-[clamp(1.25rem,4vw,4rem)] py-[clamp(2rem,5vw,4.5rem)]">
-          <h2 id="lw-title" className="display text-[clamp(2.8rem,8.4vw,9.5rem)] leading-[0.92]">
+        <div className="relative z-10 flex h-full flex-col justify-between px-[clamp(1.25rem,4vw,4rem)] py-[clamp(1.75rem,4vw,3.5rem)]">
+          <h2 id="lw-title" className="display text-[clamp(2.6rem,7vw,7.6rem)] leading-[0.92]">
             <span className="lw-line block overflow-hidden pb-[0.06em]">
               <span className="block">Let&apos;s get</span>
             </span>
