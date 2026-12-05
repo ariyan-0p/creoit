@@ -1,8 +1,7 @@
 "use client";
 
 /**
- * Work — one real case told properly (Kalrav), then the "unexposed frames":
- * honest placeholders for the next stories, styled as undeveloped film.
+ * Work — one real case told properly (Kalrav).
  * The Kalrav frame opens from a small viewfinder crop to full-bleed on scroll.
  */
 
@@ -15,12 +14,6 @@ import { MandalaFrame } from "@/components/ui/MandalaFrame";
 import { projects } from "@/content/work";
 
 const kalrav = projects[0];
-const UNEXPOSED = [
-  { n: "02", kind: "Branding frame", note: "A brand identity waiting to be remembered." },
-  { n: "03", kind: "Content frame", note: "The next thing that stops the scroll." },
-  { n: "04", kind: "Performance frame", note: "Leads, measured. Results, shown." },
-];
-
 const FACTS = [
   { k: "Challenge", v: kalrav.challenge },
   { k: "Idea", v: kalrav.idea },
@@ -56,14 +49,6 @@ export function Work() {
           stagger: 0.1,
           ease: "expo.out",
           scrollTrigger: { trigger: ".wk-facts", start: "top 84%" },
-        });
-        gsap.from(".wk-un", {
-          y: 60,
-          opacity: 0,
-          duration: 1.1,
-          stagger: 0.12,
-          ease: "expo.out",
-          scrollTrigger: { trigger: ".wk-uns", start: "top 85%" },
         });
       });
     },
@@ -114,36 +99,6 @@ export function Work() {
             <li key={s.label}>
               <CountUp to={s.to} suffix={s.suffix} className="display block text-[clamp(3.4rem,8vw,8rem)] leading-none" />
               <p className="mono mt-2 text-ink/55">{s.label}</p>
-            </li>
-          ))}
-        </ul>
-
-        {/* Unexposed frames */}
-        <div className="mono mb-6 mt-[clamp(5rem,9vw,9rem)] flex items-center justify-between text-ink/55">
-          <span>Contact sheet — next frames</span>
-          <span className="hidden sm:block">Not yet exposed</span>
-        </div>
-        <ul className="wk-uns grid gap-4 md:grid-cols-3">
-          {UNEXPOSED.map((u) => (
-            <li key={u.n} className="wk-un">
-              <Link
-                href="/contact"
-                data-cursor="Develop"
-                className="group relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-[10px] border border-ink/25 bg-ink p-5 text-paper transition-colors duration-700 hover:border-signal"
-              >
-                <span aria-hidden className="absolute inset-0 translate-y-full bg-signal transition-transform duration-[900ms] ease-[var(--ease)] group-hover:translate-y-0" />
-                <span aria-hidden className="absolute inset-x-0 top-0 h-3 opacity-40 [background:repeating-linear-gradient(90deg,transparent_0_10px,rgba(255,255,255,.7)_10px_18px)]" />
-                <span aria-hidden className="absolute inset-x-0 bottom-0 h-3 opacity-40 [background:repeating-linear-gradient(90deg,transparent_0_10px,rgba(255,255,255,.7)_10px_18px)]" />
-                <span className="mono relative z-10 mt-4 flex justify-between group-hover:text-paper">
-                  <span>Frame {u.n}</span>
-                  <span>Unexposed</span>
-                </span>
-                <span className="relative z-10 mb-3">
-                  <span className="display block text-[clamp(1.8rem,2.8vw,2.8rem)] group-hover:text-paper">{u.kind}</span>
-                  <span className="serif-i mt-2 block text-xl text-paper/70 group-hover:text-paper">{u.note}</span>
-                  <span className="mono mt-5 block group-hover:text-paper">Develop this frame →</span>
-                </span>
-              </Link>
             </li>
           ))}
         </ul>
