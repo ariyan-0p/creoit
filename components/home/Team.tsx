@@ -13,7 +13,7 @@
  * the card switches automatically.
  */
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
@@ -33,6 +33,40 @@ const THEMES = [
 
 export function Team() {
   const root = useRef<HTMLElement>(null);
+
+  // a card whose content is taller than the screen (a small phone, a long bio) stops being a pinned panel and grows to fit,
+  // so nothing is ever cut off; the others keep the shorter panel and the stacking
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let t = 0;
+    const measure = () => {
+      let changed = false;
+      el.querySelectorAll<HTMLElement>(".tm-slide").forEach((slide) => {
+        const card = slide.querySelector<HTMLElement>(".tm-card");
+        if (!card) return;
+        const need = card.scrollHeight > window.innerHeight * 0.86 + 1;
+        if ((slide.dataset.grow === "true") !== need) {
+          slide.dataset.grow = String(need);
+          changed = true;
+        }
+      });
+      if (changed) {
+        window.clearTimeout(t);
+        t = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    if (document.fonts) void document.fonts.ready.then(measure);
+    return () => {
+      window.clearTimeout(t);
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
 
   useGSAP(
     () => {
@@ -131,13 +165,13 @@ export function Team() {
           return (
             <div
               key={m.id}
-              className="tm-slide sticky top-[3svh] mb-[3svh] h-[86svh] [@media(max-height:560px)]:static [@media(max-height:560px)]:h-auto"
+              className="tm-slide group/slide sticky top-[3svh] mb-[3svh] h-[86svh] data-[grow=true]:static data-[grow=true]:h-auto [@media(max-height:560px)]:static [@media(max-height:560px)]:h-auto"
               style={{ zIndex: i + 1 }}
             >
               <article
                 data-nav={th.nav}
                 aria-label={`${hasName ? m.name : m.role}, ${m.role}`}
-                className={`tm-card relative flex h-full flex-col justify-between overflow-hidden rounded-[1.75rem] px-[var(--pad)] pb-5 pt-[4.25rem] md:pb-[clamp(2.5rem,4vw,3.5rem)] md:pt-[clamp(4.5rem,6vw,5.5rem)] [@media(max-height:560px)]:h-auto [@media(max-height:560px)]:min-h-[100svh] ${th.bg} ${th.text}`}
+                className={`tm-card relative flex h-full group-data-[grow=true]/slide:h-auto group-data-[grow=true]/slide:min-h-[86svh] flex-col justify-between overflow-hidden rounded-[1.75rem] px-[var(--pad)] pb-5 pt-[4.25rem] md:pb-[clamp(2.5rem,4vw,3.5rem)] md:pt-[clamp(4.5rem,6vw,5.5rem)] [@media(max-height:560px)]:h-auto [@media(max-height:560px)]:min-h-[100svh] ${th.bg} ${th.text}`}
               >
                 <div aria-hidden className="tm-dim pointer-events-none absolute inset-0 z-20 bg-ink opacity-0" />
 
@@ -167,7 +201,7 @@ export function Team() {
                     )}
                     {/* on short phones the bio steps aside so the card still fits one screen */}
                     <p
-                      className={`tm-k mt-3 line-clamp-2 max-w-md text-[0.88rem] leading-relaxed max-md:[@media(max-height:700px)]:hidden md:mt-5 md:line-clamp-none md:text-[1rem] ${th.sub}`}
+                      className={`tm-k mt-3 line-clamp-2 max-w-md text-[0.88rem] leading-relaxed max-md:[@media(max-height:700px)]:hidden group-data-[grow=true]/slide:line-clamp-none group-data-[grow=true]/slide:max-md:[@media(max-height:700px)]:block md:mt-5 md:line-clamp-none md:text-[1rem] ${th.sub}`}
                     >
                       {m.bio}
                     </p>

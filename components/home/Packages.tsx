@@ -125,7 +125,7 @@ function Slide({ p, i }: { p: Pack; i: number }) {
 }
 
 /** one package as a card of the phone presentation: the same name / count / tiles / perks sequence as the desktop slide */
-function PhoneCard({ p, mid }: { p: Pack; mid: boolean }) {
+function PhoneCard({ p, mid, grid }: { p: Pack; mid: boolean; grid?: boolean }) {
   const stat = (to: number | null, label: string, node: ReactNode, shown?: string) => (
     <div>
       <p className="flex items-baseline gap-2">
@@ -136,7 +136,7 @@ function PhoneCard({ p, mid }: { p: Pack; mid: boolean }) {
     </div>
   );
   return (
-    <li className="pg-card w-[min(84vw,26rem)] shrink-0 snap-center will-change-transform">
+    <li className={grid ? "pg-card" : "pg-card w-[min(84vw,26rem)] shrink-0 snap-center will-change-transform"}>
       <article
         className={`pg-face relative flex h-full flex-col overflow-hidden rounded-[1.9rem] border p-6 sm:p-8 ${
           mid
@@ -512,7 +512,7 @@ export function Packages() {
         </div>
 
         {/* desktop: the presentation (pinned, slides across one package at a time) */}
-        <div className="-mx-[var(--pad)] mt-[clamp(1.5rem,3vw,2.5rem)] hidden lg:block">
+        <div className="-mx-[var(--pad)] mt-[clamp(1.5rem,3vw,2.5rem)] hidden lg:block motion-reduce:lg:hidden">
         <div className="pg-stage relative h-svh w-full overflow-hidden">
           <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-[35%] flex justify-center overflow-hidden">
             {packages.map((p, i) => (
@@ -553,6 +553,13 @@ export function Packages() {
 
         {/* phones: the same presentation as a swipeable row */}
         <PhoneRow />
+
+        {/* desktop with reduced motion: no pinned slideshow (it needs the scroll animation), just all three packages side by side, fully readable */}
+        <ul className="mt-[clamp(2rem,4vw,3rem)] hidden items-stretch gap-6 motion-reduce:lg:grid motion-reduce:lg:grid-cols-3" aria-label="Monthly packages">
+          {packages.map((p, i) => (
+            <PhoneCard key={p.id} p={p} mid={i === 1} grid />
+          ))}
+        </ul>
 
         <p className="mono mx-auto mt-[clamp(2rem,4vw,3.5rem)] max-w-[44rem] text-center text-[0.68rem] leading-relaxed text-paper/55">
           Paid advertising is not included in any package. Meta ads management / lead generation is an add-on from {inr(metaAddon.price)} / month, kept separate from every retainer. Google ads and other paid platforms are billed separately, and media spend is excluded.

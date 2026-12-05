@@ -11,14 +11,17 @@ import { Questions } from "@/components/home/Questions";
 import { Culture } from "@/components/home/Culture";
 import { LetsWork } from "@/components/home/LetsWork";
 
-export default function HomePage() {
+import { getBrands } from "@/lib/brands";
+
+export default async function HomePage() {
+  const brands = await getBrands();
   return (
     <div className="relative">
       <Hero />
       <ServicePicker />
       <Packages />
       <EndToEnd />
-      <Brands />
+      <Brands clients={brands} />
       <WhatWeDo />
       <Team />
       <Work />

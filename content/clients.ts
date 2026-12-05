@@ -1,8 +1,9 @@
 /**
  * Clients — content/clients.ts
  *
- * Powers the "Brands" wall on the home page. Add real clients here and the wall appears; while this list is empty it stays hidden
- * on the live site (in development it shows clearly marked sample brands so the layout can be previewed).
+ * The shape of a brand on the home page's "Brands" wall. The real brands are managed in the admin (Website Brands) and read from
+ * the API (see lib/brands.ts), so nothing here needs editing. While there are no published brands the wall stays hidden on the live
+ * site (in development it shows clearly marked sample brands so the layout can be previewed).
  *
  * For each client:
  *   name  — shown as a big wordmark if there is no logo, and used as the logo's alt text
@@ -17,6 +18,9 @@
 export interface Client {
   name: string;
   logo?: string;
+  /** the logo's real size, so it keeps its shape while loading */
+  logoWidth?: number;
+  logoHeight?: number;
   tag?: string;
   year?: number;
   href?: string;

@@ -14,6 +14,7 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "@/lib/gsap";
 import { Clock } from "@/components/shell/Clock";
 import { Pill } from "@/components/ui/Pill";
+import { useWebGL } from "@/lib/webgl";
 import type { Pin } from "./GlobeCanvas";
 
 const GlobeCanvas = dynamic(() => import("./GlobeCanvas").then((m) => m.GlobeCanvas), {
@@ -25,7 +26,42 @@ const fmt = (v: number, pos: string, neg: string) => `${Math.abs(v).toFixed(2)}Â
 
 const HQ = { lat: 23.2599, lon: 77.4126 };
 
+/** the globe as a still picture, for a browser without WebGL: the same pale sphere, its graticule, and the studio marker */
+function GlobeFallback() {
+  return (
+    <div className="absolute inset-0 grid place-items-center" role="img" aria-label="A globe with our studio marked in Bhopal, India">
+      <svg viewBox="-110 -110 220 220" className="h-full w-full" aria-hidden>
+        <defs>
+          <radialGradient id="gf-sphere" cx="38%" cy="32%" r="75%">
+            <stop offset="0" stopColor="#ffffff" />
+            <stop offset="0.55" stopColor="#ece6ff" />
+            <stop offset="1" stopColor="#c9baff" />
+          </radialGradient>
+          <clipPath id="gf-clip">
+            <circle r="100" />
+          </clipPath>
+        </defs>
+        <circle r="100" fill="url(#gf-sphere)" />
+        <g clipPath="url(#gf-clip)" fill="none" stroke="#6a3dff" strokeOpacity="0.22" strokeWidth="0.7">
+          {[-66, -33, 0, 33, 66].map((y) => (
+            <ellipse key={y} cx="0" cy={y} rx={Math.sqrt(10000 - y * y)} ry={Math.sqrt(10000 - y * y) * 0.12} />
+          ))}
+          {[0, 30, 60, 90, 120, 150].map((a) => (
+            <ellipse key={a} cx="0" cy="0" rx="100" ry="100" transform={`rotate(${a}) scale(${Math.abs(Math.cos((a * Math.PI) / 180)) * 0.92 + 0.06},1)`} />
+          ))}
+          <path d="M14 -22c8-6 18-4 22 4s2 18-6 26-14 6-18-2-6-22 2-28z" fill="#6a3dff" fillOpacity="0.12" stroke="none" />
+        </g>
+        <circle r="100" fill="none" stroke="#6a3dff" strokeOpacity="0.3" />
+        <circle cx="24" cy="-6" r="4.2" fill="#6a3dff" />
+        <circle cx="24" cy="-6" r="9" fill="none" stroke="#6a3dff" strokeOpacity="0.35" />
+      </svg>
+      <span className="mono absolute left-[62%] top-[38%] whitespace-nowrap rounded-sm bg-ink px-2 py-1 text-paper">CREOIT â€” Bhopal</span>
+    </div>
+  );
+}
+
 export function Globe() {
+  const webgl = useWebGL();
   const root = useRef<HTMLElement>(null);
   const hqRef = useRef<HTMLDivElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
@@ -96,7 +132,7 @@ export function Globe() {
         {/* globe stage: outer = layout, .gl-stage = GSAP entrance, so the two never fight */}
         <div className="relative order-3 mx-auto aspect-square w-[var(--gs)] xl:order-2">
           <div className="gl-stage absolute inset-0">
-            <GlobeCanvas onPin={onPin} hqRef={hqRef} pinRef={pinRef} resetSignal={reset} />
+            {webgl ? <GlobeCanvas onPin={onPin} hqRef={hqRef} pinRef={pinRef} resetSignal={reset} /> : <GlobeFallback />}
 
             {/* studio marker */}
             <div ref={hqRef} className="group pointer-events-none absolute left-0 top-0 opacity-0" aria-hidden>
@@ -127,7 +163,7 @@ export function Globe() {
             </>
           ) : (
             <>
-              <p className="text-ink">Drag to spin. Click to drop a pin.</p>
+              <p className="text-ink">{webgl ? "Drag to spin. Click to drop a pin." : "Our studio is in Bhopal, working worldwide."}</p>
               <p className="mt-1">Studio: {fmt(HQ.lat, "N", "S")}, {fmt(HQ.lon, "E", "W")}</p>
             </>
           )}
@@ -138,13 +174,13 @@ export function Globe() {
               Brief us from here
             </Pill>
           )}
-          <button
+          {webgl && <button
             type="button"
             onClick={() => setReset((n) => n + 1)}
             className="mono rounded-full border border-ink/40 px-6 py-4 transition-colors duration-500 hover:bg-ink hover:text-paper"
           >
             Back to Bhopal
-          </button>
+          </button>}
         </div>
       </div>
     </section>

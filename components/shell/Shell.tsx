@@ -22,7 +22,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main
         id="main"
         className="relative z-10 bg-ink"
-        style={{ marginBottom: "var(--footer-h)" }}
+        style={{ marginBottom: "var(--footer-mb)" }}
       >
         {children}
       </main>

@@ -12,6 +12,7 @@ import { useEffect, useRef } from "react";
 import { Renderer, Program, Mesh, Geometry } from "ogl";
 import { gsap } from "@/lib/gsap";
 import { pointer } from "@/lib/pointer";
+import { markWebGLFailed, useWebGL } from "@/lib/webgl";
 
 const COUNT = 64;
 
@@ -69,7 +70,33 @@ const fragment = /* glsl */ `
   }
 `;
 
+/** the same soft lights as plain CSS, for a browser without WebGL: still, but the same look (lilac and white discs on the dark hero) */
+function BokehFallback({ className }: { className?: string }) {
+  const discs = [
+    ["12%", "22%", "5.5rem", "rgba(164,139,255,0.34)"],
+    ["30%", "64%", "3.2rem", "rgba(255,255,255,0.22)"],
+    ["58%", "18%", "7rem", "rgba(106,61,255,0.3)"],
+    ["76%", "58%", "4.4rem", "rgba(164,139,255,0.28)"],
+    ["88%", "26%", "2.6rem", "rgba(255,255,255,0.2)"],
+    ["44%", "80%", "6rem", "rgba(106,61,255,0.26)"],
+    ["20%", "86%", "2.2rem", "rgba(255,255,255,0.18)"],
+    ["66%", "84%", "3rem", "rgba(164,139,255,0.24)"],
+  ] as const;
+  return (
+    <div aria-hidden="true" className={`pointer-events-none overflow-hidden ${className ?? ""}`}>
+      {discs.map(([x, y, d, c], i) => (
+        <span key={i} className="absolute rounded-full" style={{ left: x, top: y, width: d, height: d, transform: "translate(-50%,-50%)", background: `radial-gradient(circle, ${c} 0%, ${c} 55%, transparent 72%)` }} />
+      ))}
+    </div>
+  );
+}
+
 export function Bokeh({ className }: { className?: string }) {
+  const ok = useWebGL();
+  return ok ? <BokehGL className={className} /> : <BokehFallback className={className} />;
+}
+
+function BokehGL({ className }: { className?: string }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -80,8 +107,15 @@ export function Bokeh({ className }: { className?: string }) {
     const handheld = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
     // a phone draws these soft discs at 1x (they are blurry anyway) and at half the frame rate
     const dpr = handheld ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
-    const renderer = new Renderer({ alpha: true, dpr, antialias: false, premultipliedAlpha: true });
+    let renderer: Renderer;
+    try {
+      renderer = new Renderer({ alpha: true, dpr, antialias: false, premultipliedAlpha: true });
+    } catch {
+      markWebGLFailed(); // no usable WebGL: the page switches to the plain fallback instead of breaking
+      return;
+    }
     const gl = renderer.gl;
+    gl.canvas.addEventListener("webglcontextlost", markWebGLFailed);
     gl.clearColor(0, 0, 0, 0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);

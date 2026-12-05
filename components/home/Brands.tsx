@@ -13,7 +13,7 @@ import { useRef } from "react";
 import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
-import { clients as realClients, type Client } from "@/content/clients";
+import type { Client } from "@/content/clients";
 
 const SAMPLES: Client[] = [
   { name: "Sample One", tag: "Branding", year: 2024 },
@@ -41,8 +41,12 @@ const LOOKS = [
   "bg-[#f1ecff] text-ink border-ink/10",
 ];
 
+/** the tile looks for real logos: light only */
+const LOGO_LOOKS = ["bg-paper text-ink border-ink/10", "bg-[#f1ecff] text-ink border-ink/10"];
+
 function Tile({ c, i, n, fill }: { c: Client; i: number; n: number; fill?: boolean }) {
-  const look = LOOKS[i % LOOKS.length];
+  // a real logo always sits on a light tile (it can be any colour, and a dark or purple tile would lose it)
+  const look = c.logo ? LOGO_LOOKS[i % LOGO_LOOKS.length] : LOOKS[i % LOOKS.length];
   const inner = (
     <>
       <span className="relative z-10 flex items-start justify-between gap-3">
@@ -53,7 +57,7 @@ function Tile({ c, i, n, fill }: { c: Client; i: number; n: number; fill?: boole
       <span className="relative z-10 my-auto flex items-center justify-center py-3">
         {c.logo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={c.logo} alt={c.name} className="max-h-[3.2rem] w-auto max-w-[75%] object-contain" />
+          <img src={c.logo} alt={c.name} width={c.logoWidth} height={c.logoHeight} loading="lazy" decoding="async" className="max-h-[3.2rem] w-auto max-w-[75%] object-contain" />
         ) : (
           <span className="display text-center text-[clamp(1.5rem,2.4vw,2.4rem)] leading-[1]">{c.name}</span>
         )}
@@ -67,10 +71,10 @@ function Tile({ c, i, n, fill }: { c: Client; i: number; n: number; fill?: boole
       </span>
 
       {/* on hover the tile floods with colour from the bottom */}
-      <span aria-hidden className="br-flood pointer-events-none absolute inset-0 z-0 translate-y-full bg-signal transition-transform duration-500 ease-[var(--ease)] group-hover:translate-y-0" />
+      <span aria-hidden className={`br-flood pointer-events-none absolute inset-0 z-0 translate-y-full ${c.logo ? "bg-[#e4dcff]" : "bg-signal"} transition-transform duration-500 ease-[var(--ease)] group-hover:translate-y-0`} />
     </>
   );
-  const cls = `br-tile group relative flex aspect-[16/10] ${fill ? "w-full" : "w-[clamp(15rem,23vw,23rem)] shrink-0"} flex-col justify-between overflow-hidden rounded-[1.5rem] border p-5 transition-colors duration-500 hover:text-paper ${look}`;
+  const cls = `br-tile group relative flex aspect-[16/10] ${fill ? "w-full" : "w-[clamp(15rem,23vw,23rem)] shrink-0"} flex-col justify-between overflow-hidden rounded-[1.5rem] border p-5 transition-colors duration-500 ${c.logo ? "" : "hover:text-paper"} ${look}`;
   return c.href ? (
     <a href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className={cls}>
       {inner}
@@ -80,7 +84,7 @@ function Tile({ c, i, n, fill }: { c: Client; i: number; n: number; fill?: boole
   );
 }
 
-export function Brands() {
+export function Brands({ clients: realClients = [] }: { clients?: Client[] }) {
   const root = useRef<HTMLElement>(null);
   const real = realClients.length > 0;
   const list = real ? realClients : SAMPLES;

@@ -344,6 +344,20 @@ html.menu-open {
 @media (max-width: 767.98px) {
   :root { --footer-h: 38rem; }
 }
+:root { --footer-mb: var(--footer-h); } /* how much room <main> leaves for the curtain */
+
+/* A footer taller than the screen (a small phone, a phone on its side) cannot be uncovered by a curtain: its top would stay
+   out of reach. There it is an ordinary footer at the end of the page: whole, reachable, no overlap and no blank scroll. */
+@media (max-width: 767.98px) and (max-height: 38rem), (max-height: 27rem) {
+  :root { --footer-mb: 0px; }
+  .footer-curtain {
+    position: relative !important;
+    inset: auto !important;
+    height: auto !important;
+    gap: 2rem;
+    padding-bottom: 3.5rem;
+  }
+}
 
 /* ---------- Off-screen sections do not animate (see PausePaint) ---------- */
 [data-off],

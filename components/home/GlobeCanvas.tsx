@@ -17,6 +17,7 @@ import type { Topology, GeometryCollection } from "topojson-specification";
 import type { MultiPolygon, Polygon, FeatureCollection, MultiLineString } from "geojson";
 import { gsap } from "@/lib/gsap";
 import { perf } from "@/lib/perf";
+import { markWebGLFailed } from "@/lib/webgl";
 import { useLenis } from "@/providers/SmoothScrollProvider";
 
 export const HQ = { lat: 23.2599, lon: 77.4126 };
@@ -174,8 +175,15 @@ export function GlobeCanvas({
     const cleanups: Array<() => void> = [];
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const renderer = new Renderer({ alpha: true, dpr: Math.min(window.devicePixelRatio || 1, perf.lite ? 1.25 : 1.5), antialias: true });
+    let renderer: Renderer;
+    try {
+      renderer = new Renderer({ alpha: true, dpr: Math.min(window.devicePixelRatio || 1, perf.lite ? 1.25 : 1.5), antialias: true });
+    } catch {
+      markWebGLFailed(); // no usable WebGL: the section shows its plain fallback globe instead of breaking the page
+      return;
+    }
     const gl = renderer.gl;
+    gl.canvas.addEventListener("webglcontextlost", markWebGLFailed);
     gl.clearColor(0, 0, 0, 0);
     el.appendChild(gl.canvas);
     gl.canvas.style.cssText = "width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab";
@@ -212,6 +220,7 @@ export function GlobeCanvas({
     const state = { hover: false, dragging: false, idle: 0 };
 
     (async () => {
+     try {
       // wait until the globe is near the screen before paying for the map texture
       await new Promise<void>((res) => {
         const near = new IntersectionObserver(([e]) => {
@@ -364,6 +373,9 @@ export function GlobeCanvas({
           }
         },
       };
+     } catch {
+      markWebGLFailed(); // building the globe failed part-way: fall back rather than leave a blank hole
+     }
     })();
 
     return () => {

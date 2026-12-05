@@ -10,7 +10,7 @@
  * On a phone there is no pin: the cards are a swipeable row. With reduced motion the finished row is simply shown.
  */
 
-import { useRef, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { PixelIcon } from "@/components/ui/PixelIcon";
@@ -91,6 +91,38 @@ export function EndToEnd() {
     ul.scrollBy({ left: d * pitch, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
 
+  // the indicator, the arrows and the dots always follow the card that is in view, animated or not (reduced motion has no focus effects at all)
+  useEffect(() => {
+    const el = root.current;
+    const ul = el?.querySelector<HTMLElement>(".ee-row");
+    if (!el || !ul) return;
+    const cards = Array.from(ul.children) as HTMLElement[];
+    const dots = Array.from(el.querySelectorAll<HTMLElement>(".ee-pd"));
+    const prev = el.querySelector<HTMLButtonElement>(".ee-prev");
+    const next = el.querySelector<HTMLButtonElement>(".ee-next");
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      if (!ul.offsetParent || cards.length < 2) return; // the row is not a scroller on a desktop
+      const pitch = cards[1].offsetLeft - cards[0].offsetLeft || 1;
+      const a = Math.max(0, Math.min(cards.length - 1, Math.round(ul.scrollLeft / pitch)));
+      dots.forEach((d, i) => d.classList.toggle("on", i === a));
+      if (prev) prev.disabled = a === 0;
+      if (next) next.disabled = a === cards.length - 1;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(sync);
+    };
+    ul.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    sync();
+    return () => {
+      ul.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -101,9 +133,6 @@ export function EndToEnd() {
         const ul = root.current?.querySelector<HTMLElement>(".ee-row");
         if (!ul) return;
         const cards = gsap.utils.toArray<HTMLElement>(".ee-card", ul);
-        const pdots = gsap.utils.toArray<HTMLElement>(".ee-pd", root.current!);
-        const prev = root.current!.querySelector<HTMLButtonElement>(".ee-prev");
-        const next = root.current!.querySelector<HTMLButtonElement>(".ee-next");
         const n = cards.length;
         const pitch = () => (cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1);
         let cur = -1;
@@ -119,9 +148,6 @@ export function EndToEnd() {
           const a = Math.round(p);
           if (a !== cur) {
             cur = a;
-            pdots.forEach((d, i) => d.classList.toggle("on", i === a));
-            if (prev) prev.disabled = a === 0;
-            if (next) next.disabled = a === n - 1;
             if (built) {
               const c = cards[a];
               gsap.fromTo(c.querySelector(".ee-body"), { opacity: 0.35, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", overwrite: true });
