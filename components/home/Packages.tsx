@@ -606,24 +606,24 @@ function RateReel() {
           const on = seen && at === i;
           return (
             <li key={r.service} className="w-[min(74vw,18rem)] shrink-0 snap-center" data-on={on}>
-              <div onClick={() => at !== i && go(i)} className={`relative flex h-[12.25rem] flex-col overflow-hidden rounded-[1.5rem] border transition-colors duration-500 ${on ? "border-lilac/70 bg-signal/25" : "border-paper/15 bg-paper/[0.04]"}`}>
+              <div onClick={() => at !== i && go(i)} className={`relative flex h-[12.25rem] max-[359px]:h-[13rem] flex-col overflow-hidden rounded-[1.5rem] border transition-colors duration-500 ${on ? "border-lilac/70 bg-signal/25" : "border-paper/15 bg-paper/[0.04]"}`}>
                 <div className="flex-1 p-5">
                   <p className="mono text-[0.62rem] text-paper/50">{String(i + 1).padStart(2, "0")}</p>
-                  <p className="display mt-2 text-[1.25rem] leading-[1.08] text-paper">{r.service}</p>
+                  <p className="display mt-2 text-[1.25rem] leading-[1.08] text-paper max-[359px]:text-[1.05rem]">{r.service}</p>
                 </div>
-                <div className="pg-fee absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-lilac px-5 py-3.5 text-ink">
+                <div className="pg-fee absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-lilac px-5 py-3.5 text-ink max-[359px]:gap-1 max-[359px]:px-3.5">
                   <p className="min-w-0">
                     <span className="mono block text-[0.56rem] opacity-70">{fee ? (fee.from ? "Starting from" : "Rate") : "Quoted per project"}</span>
                     {fee ? (
                       <>
-                        <span data-amount={fee.amount} className="display text-[1.7rem] leading-none max-[359px]:text-[1.35rem]">{inr(fee.amount)}</span>
+                        <span data-amount={fee.amount} className="display text-[1.7rem] leading-none max-[359px]:text-[1.2rem]">{inr(fee.amount)}</span>
                         <span className="mono ml-1.5 whitespace-nowrap text-[0.6rem] max-[359px]:ml-1">/ {fee.unit}</span>
                       </>
                     ) : (
-                      <span className="display text-[1.25rem] leading-tight">{r.fee}</span>
+                      <span className="display text-[1.25rem] leading-tight max-[359px]:text-[1rem]">{r.fee}</span>
                     )}
                   </p>
-                  <Link href="/contact" tabIndex={on ? 0 : -1} aria-label={`Enquire about ${r.service}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-paper">
+                  <Link href="/contact" tabIndex={on ? 0 : -1} aria-label={`Enquire about ${r.service}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-paper max-[359px]:h-9 max-[359px]:w-9">
                     <span aria-hidden>→</span>
                   </Link>
                 </div>
