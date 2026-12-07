@@ -34,8 +34,10 @@ const THEMES = [
 export function Team() {
   const root = useRef<HTMLElement>(null);
 
-  // a card whose content is taller than the screen (a small phone, a long bio) stops being a pinned panel and grows to fit,
-  // so nothing is ever cut off; the others keep the shorter panel and the stacking
+  // Every card stacks. If a card's content is too tall for its screen it first tightens (smaller portrait and name, no bio); only if
+  // it still cannot fit (a very small screen) does that card give up pinning and grow, so nothing is ever cut off.
+  // Measured from layout positions (offsetTop/Height), which ignore transforms: the arrival animation parks the text 46px low, and
+  // counting that as overflow once switched the deck off on every phone. Nor window.innerHeight, which a phone's browser bars change.
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -44,12 +46,16 @@ export function Team() {
       let changed = false;
       el.querySelectorAll<HTMLElement>(".tm-slide").forEach((slide) => {
         const card = slide.querySelector<HTMLElement>(".tm-card");
-        if (!card) return;
-        const need = card.scrollHeight > window.innerHeight * 0.86 + 1;
-        if ((slide.dataset.grow === "true") !== need) {
-          slide.dataset.grow = String(need);
-          changed = true;
+        const text = slide.querySelector<HTMLElement>(".tm-text");
+        if (!card || !text) return;
+        const was = `${slide.dataset.tight}${slide.dataset.grow}`;
+        const over = () => text.offsetTop + text.offsetHeight > card.clientHeight - 4;
+        slide.dataset.tight = slide.dataset.grow = "false";
+        if (over()) {
+          slide.dataset.tight = "true";
+          if (over()) slide.dataset.grow = "true";
         }
+        if (`${slide.dataset.tight}${slide.dataset.grow}` !== was) changed = true;
       });
       if (changed) {
         window.clearTimeout(t);
@@ -59,12 +65,10 @@ export function Team() {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    window.addEventListener("resize", measure);
     if (document.fonts) void document.fonts.ready.then(measure);
     return () => {
       window.clearTimeout(t);
       ro.disconnect();
-      window.removeEventListener("resize", measure);
     };
   }, []);
 
@@ -86,7 +90,7 @@ export function Team() {
 
       // the deck: every width, motion allowed, as long as a card can fit the screen
       // (very short screens, e.g. a phone held sideways, fall back to a normal scroll)
-      mm.add("(min-height: 561px) and (prefers-reduced-motion: no-preference)", () => {
+      mm.add("(min-height: 501px) and (prefers-reduced-motion: no-preference)", () => {
         const slides = gsap.utils.toArray<HTMLElement>(".tm-slide");
 
         slides.forEach((slide, i) => {
@@ -157,7 +161,7 @@ export function Team() {
       </div>
 
       {/* the deck */}
-      <div className="bg-ink pb-[3svh]">
+      <div className="lg:bg-ink lg:pb-[3svh]">
         {MEMBERS.map((m, i) => {
           const th = THEMES[i % THEMES.length];
           const hasName = m.name !== "Team Member";
@@ -165,13 +169,13 @@ export function Team() {
           return (
             <div
               key={m.id}
-              className="tm-slide group/slide sticky top-[3svh] mb-[3svh] h-[86svh] data-[grow=true]:static data-[grow=true]:h-auto [@media(max-height:560px)]:static [@media(max-height:560px)]:h-auto"
+              className="tm-slide group/slide sticky top-0 h-[100svh] data-[grow=true]:static! data-[grow=true]:h-auto! lg:top-[3svh] lg:mb-[3svh] lg:h-[86svh] [@media(max-height:500px)]:static! [@media(max-height:500px)]:h-auto!"
               style={{ zIndex: i + 1 }}
             >
               <article
                 data-nav={th.nav}
                 aria-label={`${hasName ? m.name : m.role}, ${m.role}`}
-                className={`tm-card relative flex h-full group-data-[grow=true]/slide:h-auto group-data-[grow=true]/slide:min-h-[86svh] flex-col justify-between overflow-hidden rounded-[1.75rem] px-[var(--pad)] pb-5 pt-[4.25rem] md:pb-[clamp(2.5rem,4vw,3.5rem)] md:pt-[clamp(4.5rem,6vw,5.5rem)] [@media(max-height:560px)]:h-auto [@media(max-height:560px)]:min-h-[100svh] ${th.bg} ${th.text}`}
+                className={`tm-card relative flex h-full group-data-[grow=true]/slide:h-auto group-data-[grow=true]/slide:min-h-[86svh] flex-col justify-between overflow-hidden rounded-t-[1.75rem] px-[var(--pad)] pb-6 pt-[5.25rem] md:pb-[clamp(4.5rem,7vw,5.75rem)] md:pt-[clamp(5.5rem,8vw,7rem)] lg:rounded-[1.75rem] lg:pb-[clamp(2.5rem,4vw,3.5rem)] lg:pt-[clamp(4.5rem,6vw,5.5rem)] [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:min-h-[100svh] ${th.bg} ${th.text}`}
               >
                 <div aria-hidden className="tm-dim pointer-events-none absolute inset-0 z-20 bg-ink opacity-0" />
 
@@ -190,8 +194,8 @@ export function Team() {
                 </div>
 
                 <div className="flex min-h-0 flex-1 flex-col gap-4 pt-4 group-data-[grow=true]/slide:flex-none group-data-[grow=true]/slide:gap-5 lg:grid lg:flex-none lg:grid-cols-[minmax(0,44rem)_auto] lg:items-end lg:justify-center lg:gap-x-[clamp(3rem,6vw,7rem)] lg:pt-0">
-                  <div>
-                    <h3 className="tm-k display max-w-[12ch] text-[clamp(2rem,9.4vw,3.2rem)] leading-[0.95] md:text-[clamp(2.4rem,5.2vw,5.4rem)]">
+                  <div className="tm-text">
+                    <h3 className="tm-k display max-w-[12ch] text-[clamp(2rem,9.4vw,3.2rem)] leading-[0.95] group-data-[tight=true]/slide:max-md:text-[1.8rem] md:text-[clamp(2.4rem,5.2vw,5.4rem)]">
                       {hasName ? m.name : m.role}
                     </h3>
                     {m.quote && (
@@ -201,7 +205,7 @@ export function Team() {
                     )}
                     {/* on short phones the bio steps aside so the card still fits one screen */}
                     <p
-                      className={`tm-k mt-3 line-clamp-2 max-w-md text-[0.88rem] leading-relaxed max-md:[@media(max-height:700px)]:hidden group-data-[grow=true]/slide:line-clamp-none group-data-[grow=true]/slide:max-md:[@media(max-height:700px)]:block md:mt-5 md:line-clamp-none md:text-[1rem] ${th.sub}`}
+                      className={`tm-k mt-3 line-clamp-2 max-w-md text-[0.88rem] leading-relaxed max-md:[@media(max-height:700px)]:hidden group-data-[grow=true]/slide:line-clamp-none group-data-[grow=true]/slide:max-md:[@media(max-height:700px)]:block group-data-[tight=true]/slide:max-md:hidden! md:mt-5 md:line-clamp-none md:text-[1rem] ${th.sub}`}
                     >
                       {m.bio}
                     </p>
@@ -240,7 +244,7 @@ export function Team() {
                   </div>
 
                   {/* stacked (phones, iPad portrait): the portrait takes all the free height above the text. side by side from lg, and big */}
-                  <div className="relative order-first min-h-[26svh] flex-1 lg:order-none lg:min-h-0 lg:flex-none [@media(max-height:560px)]:h-[78svh]">
+                  <div className="relative order-first min-h-[26svh] flex-1 group-data-[tight=true]/slide:min-h-[15svh] lg:order-none lg:min-h-0 lg:flex-none [@media(max-height:500px)]:h-[78svh]">
                     <div className="absolute inset-0 lg:static">
                       <Portrait
                         photo={m.photo}
