@@ -10,7 +10,7 @@
  * The data lives in content/catalogue.ts.
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
@@ -22,19 +22,6 @@ type Step = "list" | "form" | "sent";
 type Chosen = CatalogueItem & { qty: number };
 const MAX_QTY = 99;
 const catOf = (id: string) => categories.find((c) => c.id === id)!;
-/** how many app icons sit in a row: five from a small tablet up, four on a phone */
-function useColumns() {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia("(min-width: 640px)");
-      m.addEventListener("change", cb);
-      return () => m.removeEventListener("change", cb);
-    },
-    () => (window.matchMedia("(min-width: 640px)").matches ? 5 : 4),
-    () => 5
-  );
-}
-
 /** a restrained colour for each category's tile: always from the CREOIT palette (purple, lilac, ink), alternating so the grid has rhythm */
 const TONES = [
   { tile: "from-paper to-[#ece6ff]", icon: "text-signal", bar: "bg-signal" },
@@ -282,7 +269,6 @@ export function ServicePicker() {
   const [error, setError] = useState("");
   const [opened] = useState(() => Date.now());
 
-  const cols = useColumns();
   const trigger = useRef<HTMLElement | null>(null); // the category button that opened the pop-up: focus returns here
   const [open, setOpen] = useState<string | null>(null); // the folder that is open
   const [last, setLast] = useState(categories[0].id); // the last one opened, kept so a folder closes with its cards still in it
@@ -294,15 +280,15 @@ export function ServicePicker() {
   const qtyOf = (id: string) => items.find((i) => i.id === id)?.qty ?? 0;
   const listOpen = chosen.length > 0 || step !== "list"; // the list stays out of sight until the first thing is added
   const inCart = (catId: string) => chosen.filter((o) => o.cat === catId).reduce((t, o) => t + o.qty, 0);
-  const rows = Array.from({ length: Math.ceil(categories.length / cols) }, (_, r) => categories.slice(r * cols, r * cols + cols));
 
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        // the apps pop in one after another as the page loads
+        // each row pops in as it reaches the screen, left to right. The delay counts from the row, not the whole grid, so lower rows are not kept waiting
+        const across = window.matchMedia("(min-width: 640px)").matches ? 5 : 4;
         gsap.utils.toArray<HTMLElement>(".pk-app").forEach((t, i) => {
-          gsap.from(t, { opacity: 0, scale: 0.55, y: 26, duration: 0.9, delay: 0.5 + i * 0.07, ease: "back.out(1.8)", scrollTrigger: { trigger: t, start: "top 96%", once: true } });
+          gsap.from(t, { opacity: 0, scale: 0.6, y: 20, duration: 0.6, delay: (i % across) * 0.05, ease: "back.out(1.6)", scrollTrigger: { trigger: t, start: "top bottom", once: true } });
         });
       });
       ScrollTrigger.create({ trigger: root.current, start: "top 45%", end: "bottom 35%", onToggle: (s) => setBarOn(s.isActive) });
@@ -454,11 +440,9 @@ export function ServicePicker() {
 
         <div className={`relative grid grid-cols-[minmax(0,1fr)] gap-10 transition-[grid-template-columns] duration-[900ms] ease-[var(--ease)] lg:gap-0 ${listOpen ? "lg:grid-cols-[minmax(0,1fr)_25.5rem]" : "lg:grid-cols-[minmax(0,1fr)_0px]"}`}>
           <div className="min-w-0">
-            {rows.map((row, r) => (
-              <div key={r}>
-                <ul className="grid gap-x-3 gap-y-6 pb-6 sm:gap-x-6 sm:pb-8" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-label="Service categories">
-                  {row.map((c, k) => {
-                    const idx = r * cols + k;
+            {/* one grid, columns set by CSS: the tiles are never re-created after the page loads, so their animation stays attached */}
+            <ul className="grid grid-cols-4 gap-x-3 gap-y-6 pb-6 sm:grid-cols-5 sm:gap-x-6 sm:gap-y-8 sm:pb-8" aria-label="Service categories">
+                  {categories.map((c, idx) => {
                     const tone = TONES[idx % TONES.length];
                     const isOpen = open === c.id;
                     const n = inCart(c.id);
@@ -498,9 +482,7 @@ export function ServicePicker() {
                       </li>
                     );
                   })}
-                </ul>
-              </div>
-            ))}
+            </ul>
           </div>
 
           {/* the list: beside the store, following you down the page */}
