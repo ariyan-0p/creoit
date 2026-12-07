@@ -507,6 +507,165 @@ function PhoneRow() {
   );
 }
 
+/** phones and touch screens: there is no hover, so the rate cards work differently there (see RateReel) */
+const RATE_TOUCH = "(max-width: 767px), (hover: none)";
+
+/** "From ₹25,000 / project" -> its parts, so the figure can be set large and counted up. "Custom quotation" has none */
+const parseFee = (fee: string) => {
+  const m = fee.match(/^(From )?₹([\d,]+) \/ (.+)$/);
+  return m ? { from: !!m[1], amount: Number(m[2].replace(/,/g, "")), unit: m[3] } : null;
+};
+
+/**
+ * The rate cards for a thumb. Swiping does what hovering does with a mouse: the card that reaches the middle opens its price by
+ * itself and counts it up, its neighbours sit back. The ticks underneath jump to any service, and the whole list can be unfolded.
+ */
+function RateReel() {
+  const row = useRef<HTMLUListElement>(null);
+  const [at, setAt] = useState(0);
+  const [seen, setSeen] = useState(false); // the first price opens when the row is actually on screen
+  const [all, setAll] = useState(false);
+  const n = rateCard.length;
+
+  const pitch = () => {
+    const [a, b] = Array.from(row.current?.children ?? []) as HTMLElement[];
+    return a && b ? b.offsetLeft - a.offsetLeft : 1;
+  };
+  const go = (i: number) => row.current?.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * pitch(), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+
+  useEffect(() => {
+    const ul = row.current;
+    if (!ul) return;
+    const cards = Array.from(ul.children) as HTMLElement[];
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      if (!ul.offsetParent) return; // hidden on a desktop
+      const p = Math.max(0, Math.min(n - 1, ul.scrollLeft / (cards[1].offsetLeft - cards[0].offsetLeft || 1)));
+      if (!reduce) {
+        cards.forEach((c, i) => {
+          const f = Math.max(0, 1 - Math.abs(p - i));
+          c.style.transform = `scale(${(0.9 + 0.1 * f).toFixed(3)})`;
+          c.style.opacity = (0.5 + 0.5 * f).toFixed(3);
+        });
+      }
+      setAt(Math.round(p));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    ul.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    apply();
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { threshold: 0.6 });
+    io.observe(ul);
+    return () => {
+      ul.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(raf);
+      io.disconnect();
+    };
+  }, [n]);
+
+  // the figure counts up as its card opens
+  useEffect(() => {
+    const el = row.current?.children[at]?.querySelector<HTMLElement>("[data-amount]");
+    if (!el || !seen || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = Number(el.dataset.amount);
+    const o = { v: to * 0.4 };
+    const t = gsap.to(o, { v: to, duration: 0.7, ease: "power3.out", onUpdate: () => (el.textContent = inr(Math.round(o.v))) });
+    return () => {
+      t.kill();
+      el.textContent = inr(to);
+    };
+  }, [at, seen]);
+
+  const arrow = "grid h-11 w-11 shrink-0 place-items-center rounded-full border border-paper/30 text-paper transition-opacity disabled:opacity-30";
+
+  return (
+    <div className="pg-reel mt-12">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="mono text-[0.66rem] text-paper/55">Individual service rate cards</p>
+          <p className="mono mt-2 text-[0.62rem] text-paper/40">Swipe · the price opens by itself</p>
+        </div>
+        <p className="mono shrink-0 text-[0.7rem] text-paper/60">
+          <span className="text-lilac">{String(at + 1).padStart(2, "0")}</span> / {String(n).padStart(2, "0")}
+        </p>
+      </div>
+
+      <ul
+        ref={row}
+        className="pg-scroll -mx-[var(--pad)] mt-4 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain py-2"
+        style={{ paddingInline: "calc((100vw - min(74vw, 18rem)) / 2)", scrollbarWidth: "none" }}
+        aria-label="Individual service rates"
+      >
+        {rateCard.map((r, i) => {
+          const fee = parseFee(r.fee);
+          const on = seen && at === i;
+          return (
+            <li key={r.service} className="w-[min(74vw,18rem)] shrink-0 snap-center" data-on={on}>
+              <div onClick={() => at !== i && go(i)} className={`relative flex h-[12.25rem] flex-col overflow-hidden rounded-[1.5rem] border transition-colors duration-500 ${on ? "border-lilac/70 bg-signal/25" : "border-paper/15 bg-paper/[0.04]"}`}>
+                <div className="flex-1 p-5">
+                  <p className="mono text-[0.62rem] text-paper/50">{String(i + 1).padStart(2, "0")}</p>
+                  <p className="display mt-2 text-[1.25rem] leading-[1.08] text-paper">{r.service}</p>
+                </div>
+                <div className="pg-fee absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-lilac px-5 py-3.5 text-ink">
+                  <p className="min-w-0">
+                    <span className="mono block text-[0.56rem] opacity-70">{fee ? (fee.from ? "Starting from" : "Rate") : "Quoted per project"}</span>
+                    {fee ? (
+                      <>
+                        <span data-amount={fee.amount} className="display text-[1.7rem] leading-none max-[359px]:text-[1.35rem]">{inr(fee.amount)}</span>
+                        <span className="mono ml-1.5 whitespace-nowrap text-[0.6rem] max-[359px]:ml-1">/ {fee.unit}</span>
+                      </>
+                    ) : (
+                      <span className="display text-[1.25rem] leading-tight">{r.fee}</span>
+                    )}
+                  </p>
+                  <Link href="/contact" tabIndex={on ? 0 : -1} aria-label={`Enquire about ${r.service}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-paper">
+                    <span aria-hidden>→</span>
+                  </Link>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-2 flex items-center gap-2">
+        <button type="button" aria-label="Previous service" disabled={at === 0} onClick={() => go(at - 1)} className={arrow}>
+          <span aria-hidden>←</span>
+        </button>
+        <div className="flex min-w-0 flex-1 items-center">
+          {rateCard.map((r, i) => (
+            <button key={r.service} type="button" onClick={() => go(i)} aria-label={r.service} aria-current={at === i} className="flex h-11 min-w-0 flex-1 items-center justify-center">
+              <span className={`block w-[3px] rounded-full transition-all duration-300 ${at === i ? "h-5 bg-lilac" : "h-2.5 bg-paper/25"}`} />
+            </button>
+          ))}
+        </div>
+        <button type="button" aria-label="Next service" disabled={at === n - 1} onClick={() => go(at + 1)} className={arrow}>
+          <span aria-hidden>→</span>
+        </button>
+      </div>
+
+      <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="mono mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-paper/20 text-[0.66rem] text-paper/80">
+        {all ? "Hide the full list" : `See all ${n} rates at once`} <span aria-hidden>{all ? "−" : "+"}</span>
+      </button>
+      {all && (
+        <ul className="pg-all mt-3 rounded-[1.5rem] border border-paper/15 bg-paper/[0.04] px-4">
+          {rateCard.map((r) => (
+            <li key={r.service} className="flex items-baseline justify-between gap-4 border-b border-paper/10 py-3 last:border-b-0">
+              <span className="min-w-0 text-[0.82rem] leading-snug text-paper/80">{r.service}</span>
+              <span className="shrink-0 text-right text-[0.82rem] font-medium text-lilac">{r.fee}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /**
  * Individual service rates as a row of cards, Google SEO first. Swipe, use the arrows, or Tab through them.
  * A card shows its rate when you hover it, focus it (keyboard) or tap it; the rate is always in the page text, so nothing is lost for readers or search.
@@ -546,13 +705,12 @@ function RateCards() {
   };
 
   return (
-    <div className="mt-12">
+    <div className="pg-mouse mt-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mono text-[0.66rem] text-paper/55">Individual service rate cards</p>
           <p className="mono mt-2 text-[0.62rem] text-paper/40">
-            <span className="max-md:hidden">Swipe or use the arrows · hover or focus a card for its rate</span>
-            <span className="md:hidden">Swipe the cards · tap one for its rate</span>
+            Swipe or use the arrows · hover or focus a card for its rate
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -699,7 +857,7 @@ export function Packages() {
 
   return (
     <section ref={root} id="packages" data-nav="dark" aria-labelledby="pg-title" className="relative z-10 -mt-8 overflow-clip rounded-t-[1.75rem] bg-ink text-paper">
-      <style>{`.pg-pstage{display:none}@media ${PHONE_STAGE}{.pg-pstage{display:block}.pg-prow{display:none}}.pg-scroll::-webkit-scrollbar{display:none}.pg-step{opacity:.4;transition:opacity .4s}.pg-step.on{opacity:1}.pg-faint{background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:16px 16px}`}</style>
+      <style>{`.pg-pstage{display:none}@media ${PHONE_STAGE}{.pg-pstage{display:block}.pg-prow{display:none}}.pg-reel{display:none}@media ${RATE_TOUCH}{.pg-reel{display:block}.pg-mouse{display:none}}.pg-fee{transform:translateY(101%);transition:transform .45s var(--ease)}[data-on=true] .pg-fee{transform:none}@media (prefers-reduced-motion:reduce){.pg-fee{transform:none;transition:none}}.pg-scroll::-webkit-scrollbar{display:none}.pg-step{opacity:.4;transition:opacity .4s}.pg-step.on{opacity:1}.pg-faint{background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:16px 16px}`}</style>
       <div aria-hidden className="pg-faint pointer-events-none absolute inset-0" />
       <div aria-hidden className="pointer-events-none absolute -left-[20%] top-[8%] h-[38rem] w-[38rem] [background:radial-gradient(closest-side,rgba(106,61,255,0.30),transparent)]" />
       <div aria-hidden className="pointer-events-none absolute -right-[15%] top-[48%] h-[34rem] w-[34rem] [background:radial-gradient(closest-side,rgba(164,139,255,0.2),transparent)]" />
@@ -798,6 +956,7 @@ export function Packages() {
             </div>
           </div>
 
+          <RateReel />
           <RateCards />
         </div>
 
