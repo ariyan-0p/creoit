@@ -7,7 +7,8 @@
  * from the right one after another: each trails a streak of light, swings flat in 3D, lands with a thud and a ring, and locks
  * into an overlapping, slightly crooked row. The cards go from pale lilac to black as the brand goes from idea to impact. Once
  * the row is built every card tilts toward the pointer and the hovered one lifts out of the pile.
- * On a phone there is no pin: the cards are a swipeable row. With reduced motion the finished row is simply shown.
+ * A phone gets the same build-up turned upright (PhoneDeck): each card flies in and lands over the last, leaving its name showing,
+ * so all four end up as one crooked pile. A phone on its side gets a swipeable row; with reduced motion the row is simply shown.
  */
 
 import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
@@ -63,6 +64,157 @@ const stages: Stage[] = [
     y: -8,
   },
 ];
+
+/** the upright build-up runs on a phone or small tablet held upright with motion allowed; otherwise the swipeable row below does */
+const PHONE_DECK = "(max-width: 1023.98px) and (min-height: 521px) and (prefers-reduced-motion: no-preference)";
+const STRIP = 3.7; // rem of each earlier card left showing above the next one
+const CARD = 18.5; // rem, the height of one card
+
+/**
+ * The desktop build-up for a phone. The screen holds (CSS sticky, smooth under a thumb) while each stage flies in from the right,
+ * swings flat, lands with a thud and a ring, and covers all but the name of the one before. Tap a name to go back to that stage.
+ */
+function PhoneDeck() {
+  const wrap = useRef<HTMLDivElement>(null);
+  const go = useRef<(i: number) => void>(() => {});
+  const n = stages.length;
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(PHONE_DECK, () => {
+        const el = wrap.current!;
+        const area = el.querySelector<HTMLElement>(".ee-area")!;
+        const pile = el.querySelector<HTMLElement>(".ee-pile")!;
+        const cards = gsap.utils.toArray<HTMLElement>(".ee-pcard", el);
+        const dots = gsap.utils.toArray<HTMLElement>(".ee-kd", el);
+        const q = (i: number, sel: string) => cards[i].querySelector<HTMLElement>(sel);
+        let top = -1;
+
+        // shrink the whole pile only if this screen is too short for it
+        const fit = () => {
+          if (area.clientHeight && pile.offsetHeight) gsap.set(pile, { scale: Math.min(1, area.clientHeight / pile.offsetHeight) });
+        };
+        // while the pile is still short, hold what is there in the middle of the screen; it rises as cards are added
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        const centre = (p: number) => gsap.set(pile, { y: ((n - 1 - p) * STRIP * rem) / 2 });
+        const mark = (p: number) => {
+          const a = Math.min(n - 1, Math.floor(p + 0.4));
+          if (a === top) return;
+          top = a;
+          dots.forEach((d, i) => d.classList.toggle("on", i === a));
+          cards.forEach((_, i) => {
+            q(i, ".ee-pbody")!.inert = i !== a; // covered text and links are not reachable
+          });
+        };
+
+        const from = { x: () => window.innerWidth, y: 50, rotation: 22, rotationY: -50, scale: 0.8, opacity: 0, transformPerspective: 900 };
+        const to = { x: 0, y: 0, rotation: 0, rotationY: 0, scale: 1, opacity: 1 };
+
+        // the first card lands as the section arrives, so the held screen never starts empty
+        const first = gsap.timeline({ scrollTrigger: { trigger: el, start: "top 60%", once: true } });
+        first.fromTo(cards[0], from, { ...to, duration: 0.8, ease: "power3.out" });
+        first.fromTo(q(0, ".ee-pring"), { scale: 0.7, opacity: 0.8 }, { scale: 1.25, opacity: 0, duration: 0.6, ease: "power2.out", immediateRender: false }, 0.6);
+        first.fromTo(q(0, ".ee-pbody"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.45);
+
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: el,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.3,
+            snap: { snapTo: 1 / (n - 1), duration: { min: 0.25, max: 0.6 }, delay: 0.1, ease: "power2.inOut", inertia: false },
+            onRefresh: fit,
+          },
+          onUpdate: () => {
+            centre(tl.time());
+            mark(tl.time());
+          },
+        });
+        for (let i = 1; i < n; i++) {
+          const at = i - 1;
+          tl.fromTo(cards[i], from, { ...to, duration: 0.8, ease: "power3.out" }, at);
+          tl.fromTo(q(i, ".ee-pstreak"), { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.25 }, at);
+          tl.to(q(i, ".ee-pstreak"), { opacity: 0, duration: 0.3 }, at + 0.4);
+          tl.fromTo(q(i, ".ee-pslot"), { scale: 1.06 }, { scale: 1, duration: 0.22, ease: "back.out(3)", immediateRender: false }, at + 0.72);
+          tl.fromTo(q(i, ".ee-pring"), { scale: 0.7, opacity: 0.8 }, { scale: 1.25, opacity: 0, duration: 0.25, ease: "power2.out", immediateRender: false }, at + 0.72);
+          tl.fromTo(q(i, ".ee-pbody"), { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, at + 0.55);
+        }
+        tl.set({}, {}, n - 1);
+        fit();
+        centre(0);
+        mark(0);
+        document.fonts?.ready.then(fit);
+
+        go.current = (i) => {
+          const st = tl.scrollTrigger;
+          if (st) window.scrollTo({ top: st.start + (i / (n - 1)) * (st.end - st.start), behavior: "smooth" });
+        };
+        return () => {
+          cards.forEach((_, i) => {
+            q(i, ".ee-pbody")!.inert = false;
+          });
+          go.current = () => {};
+        };
+      });
+    },
+    { scope: wrap }
+  );
+
+  return (
+    <div ref={wrap} className="ee-deck relative" style={{ height: `${100 + (n - 1) * 48}svh` }}>
+      <div className="sticky top-0 flex h-svh flex-col overflow-hidden px-[var(--pad)] pb-3 pt-[5.2rem]">
+        <p className="mono flex items-center gap-3 text-lilac">
+          <i className="rec" /> End to end, or anywhere in between
+        </p>
+
+        <div className="ee-area relative mt-3 flex min-h-0 flex-1 items-center justify-center">
+          <ul className="ee-pile relative w-[min(86vw,23rem)] shrink-0" style={{ height: `${(n - 1) * STRIP + CARD}rem` }} aria-label="The four stages">
+            {stages.map((s, i) => (
+              <li key={s.no} className="ee-pcard absolute inset-x-0 will-change-transform" style={{ top: `${i * STRIP}rem`, height: `${CARD}rem`, zIndex: i + 1 }}>
+                <div className="ee-pslot h-full" style={{ rotate: `${s.rot * 0.55}deg` }}>
+                  <span aria-hidden className="ee-pstreak pointer-events-none absolute left-full top-[40%] h-[0.55rem] w-[50vw] origin-left bg-gradient-to-r from-lilac to-transparent opacity-0" />
+                  <span aria-hidden className="ee-pring pointer-events-none absolute inset-0 rounded-[1.5rem] border-2 border-lilac opacity-0" />
+                  <article className={`relative flex h-full flex-col overflow-hidden rounded-[1.5rem] shadow-[0_-14px_34px_-18px_rgba(0,0,0,0.85)] ${s.look}`}>
+                    <span aria-hidden className="display pointer-events-none absolute -bottom-6 -right-2 select-none text-[9rem] leading-none text-transparent opacity-[0.14] [-webkit-text-stroke:2px_currentColor]">
+                      {s.no}
+                    </span>
+                    <button type="button" onClick={() => go.current(i)} className="relative flex shrink-0 items-center gap-3 px-5 text-left" style={{ height: `${STRIP}rem` }}>
+                      <PixelIcon name={s.icon} className="ee-ico h-7 w-7 shrink-0" />
+                      <h3 className="display min-w-0 flex-1 text-[1.55rem] leading-none">{s.name}</h3>
+                      <span className="mono shrink-0 text-[0.6rem] opacity-70">{s.no} / 04</span>
+                    </button>
+                    <div className="ee-pbody relative flex min-h-0 flex-1 flex-col border-t border-current/15 px-5 pb-4 pt-3">
+                      <p className="serif-i text-[1.25rem] leading-[1.1]">{s.line}</p>
+                      <ul className="mt-3 flex flex-wrap gap-1.5">
+                        {s.chips.map((c) => (
+                          <li key={c} className="mono rounded-full border border-current/30 px-2.5 py-1 text-[0.58rem]">
+                            {c}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-3 text-[0.82rem] leading-snug opacity-80">{s.text}</p>
+                      <a href="#pick" className="mono mt-auto flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-current/40 text-[0.66rem]">
+                        Start here <span aria-hidden>→</span>
+                      </a>
+                    </div>
+                  </article>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <ul className="mt-2 flex justify-center gap-3" aria-hidden>
+          {stages.map((s, i) => (
+            <li key={s.no} className={`ee-kd ee-dot h-[6px] w-[6px] rounded-full ${i === 0 ? "on" : ""}`} />
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 export function EndToEnd() {
   const root = useRef<HTMLElement>(null);
@@ -127,9 +279,9 @@ export function EndToEnd() {
     () => {
       const mm = gsap.matchMedia();
 
-      // phones and tablets: the same build-up, played when the row comes into view (no pin, so the page always scrolls past), then
+      // phones on their side: the same build-up, played when the row comes into view (no pin, so the page always scrolls past), then
       // a swipeable row where the card nearest the middle takes the focus, as it does on the desktop
-      mm.add("(max-width: 1023.98px) and (prefers-reduced-motion: no-preference)", () => {
+      mm.add("(max-width: 1023.98px) and (max-height: 520px) and (prefers-reduced-motion: no-preference)", () => {
         const ul = root.current?.querySelector<HTMLElement>(".ee-row");
         if (!ul) return;
         const cards = gsap.utils.toArray<HTMLElement>(".ee-card", ul);
@@ -244,8 +396,9 @@ export function EndToEnd() {
   );
 
   return (
-    <section ref={root} id="end-to-end" data-nav="dark" aria-labelledby="ee-title" className="relative z-10 overflow-hidden bg-deep text-paper">
+    <section ref={root} id="end-to-end" data-nav="dark" aria-labelledby="ee-title" className="relative z-10 overflow-clip bg-deep text-paper">
       <style>{`
+        .ee-deck{display:none}@media ${PHONE_DECK}{.ee-deck{display:block}.ee-stage{display:none}}
         .ee-dots{background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px);background-size:16px 16px}
         .ee-scroll::-webkit-scrollbar{display:none}
         .ee-dot{background:rgba(255,255,255,.22);transition:background .4s,transform .4s}
@@ -265,6 +418,8 @@ export function EndToEnd() {
       <h2 id="ee-title" className="sr-only">
         End to end, or anywhere in between: brand, content, performance and digital
       </h2>
+
+      <PhoneDeck />
 
       <div className="ee-stage relative flex flex-col justify-center px-[var(--pad)] py-[clamp(4rem,9vw,6rem)] max-lg:gap-8 lg:h-svh lg:items-center lg:py-0">
         <p className="mono flex items-center gap-3 text-lilac lg:hidden">
