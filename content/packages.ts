@@ -5,7 +5,8 @@
  * individual service rate card. Prices are in INR. Keep the wording close to the PDF: it is what clients are quoted.
  */
 
-export type Perk = { k: string; v: string; on?: boolean };
+/** v is the full wording; s is the one-line form for the compact phone card (leave it out when v is already short) */
+export type Perk = { k: string; v: string; s?: string; on?: boolean };
 
 export type Pack = {
   id: string;
@@ -37,10 +38,10 @@ export const packages: Pack[] = [
     storiesLabel: "10",
     perks: [
       { k: "Reporting & audit", v: "Once a month" },
-      { k: "Client meetings", v: "2 per month: 1 virtual + 1 physical" },
-      { k: "Social media management", v: "Content scheduling, publishing and routine account management on agreed channels" },
-      { k: "Google SEO", v: "Included (complimentary)" },
-      { k: "YouTube channel handling", v: "Not included; available as a paid add-on", on: false },
+      { k: "Client meetings", v: "2 per month: 1 virtual + 1 physical", s: "1 virtual + 1 physical" },
+      { k: "Social media management", v: "Content scheduling, publishing and routine account management on agreed channels", s: "Agreed channels" },
+      { k: "Google SEO", v: "Included (complimentary)", s: "Complimentary" },
+      { k: "YouTube channel handling", v: "Not included; available as a paid add-on", s: "Paid add-on", on: false },
     ],
   },
   {
@@ -57,10 +58,10 @@ export const packages: Pack[] = [
     storiesLabel: "10–15",
     perks: [
       { k: "Reporting & audit", v: "Every 15 days" },
-      { k: "Client meetings", v: "3 per month: 2 virtual + 1 physical" },
-      { k: "Social media management", v: "Content scheduling and publishing across agreed platforms, including Instagram and YouTube" },
-      { k: "Brand optimization", v: "Monthly brand and profile optimization" },
-      { k: "Google SEO", v: "Included (complimentary)" },
+      { k: "Client meetings", v: "3 per month: 2 virtual + 1 physical", s: "2 virtual + 1 physical" },
+      { k: "Social media management", v: "Content scheduling and publishing across agreed platforms, including Instagram and YouTube", s: "Instagram + YouTube" },
+      { k: "Brand optimization", v: "Monthly brand and profile optimization", s: "Monthly" },
+      { k: "Google SEO", v: "Included (complimentary)", s: "Complimentary" },
     ],
   },
   {
@@ -76,12 +77,12 @@ export const packages: Pack[] = [
     storiesLabel: "15",
     perks: [
       { k: "Reporting & analysis", v: "Weekly" },
-      { k: "Client meetings", v: "4 per month: 3 virtual + 1 physical" },
-      { k: "Social media management", v: "Content scheduling and publishing across agreed platforms" },
-      { k: "Brand optimization & SEO", v: "Monthly brand optimization + complimentary Google SEO" },
-      { k: "Google Business Profile", v: "Profile management and genuine review-building support" },
-      { k: "Offers & sales support", v: "Personalized offers and promotional campaign planning" },
-      { k: "Dedicated point of contact", v: "One assigned team member for queries and coordination" },
+      { k: "Client meetings", v: "4 per month: 3 virtual + 1 physical", s: "3 virtual + 1 physical" },
+      { k: "Social media management", v: "Content scheduling and publishing across agreed platforms", s: "Agreed platforms" },
+      { k: "Brand optimization & SEO", v: "Monthly brand optimization + complimentary Google SEO", s: "Monthly + free SEO" },
+      { k: "Google Business Profile", v: "Profile management and genuine review-building support", s: "Managed + reviews" },
+      { k: "Offers & sales support", v: "Personalized offers and promotional campaign planning", s: "Campaign planning" },
+      { k: "Dedicated point of contact", v: "One assigned team member for queries and coordination", s: "One team member" },
     ],
   },
 ];

@@ -6,8 +6,8 @@
  * A dark page slides up over the white one. On a desktop the packages are a presentation: the section pins to the screen and
  * scrolling slides the packages across one at a time, snapping to each. The one in focus is sharp and large, the others sit
  * beside it small and blurred; when a package takes focus its price counts up and "your month at a glance" lights up tile by
- * tile (one tile per reel, per carousel, per story). A giant ghost of its name drifts behind. On a phone the packages are a
- * swipeable row. Under them sit the Meta ads add-on and the rate card for single services. The data lives in content/packages.ts.
+ * tile (one tile per reel, per carousel, per story). A giant ghost of its name drifts behind. A phone gets the same
+ * presentation with a compact card that fits one screen (phones on their side, or with reduced motion, get a swipeable row). Under them sit the Meta ads add-on and the rate card for single services. The data lives in content/packages.ts.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -33,12 +33,14 @@ function reveal(sl: HTMLElement) {
 }
 
 /** one row of "what you get each month": a tile for every reel, carousel or story */
-function Tiles({ n, kind, extra = 0, big }: { n: number; kind: "reel" | "post" | "story"; extra?: number; big?: boolean }) {
-  const shape = big
+function Tiles({ n, kind, extra = 0, big, small }: { n: number; kind: "reel" | "post" | "story"; extra?: number; big?: boolean; small?: boolean }) {
+  const shape = small
+    ? kind === "reel" ? "h-[0.8rem] w-[0.45rem] rounded-[2px]" : kind === "post" ? "h-[0.55rem] w-[0.55rem] rounded-[2px]" : "h-[0.5rem] w-[0.5rem] rounded-full"
+    : big
     ? kind === "reel" ? "h-[1.3rem] w-[0.8rem] rounded-[3px]" : kind === "post" ? "h-[1.05rem] w-[1.05rem] rounded-[3px]" : "h-[0.8rem] w-[0.8rem] rounded-full"
     : kind === "reel" ? "h-[1.15rem] w-[0.7rem] rounded-[3px]" : kind === "post" ? "h-[0.95rem] w-[0.95rem] rounded-[3px]" : "h-[0.85rem] w-[0.85rem] rounded-full";
   return (
-    <span className="mt-3 flex flex-wrap items-end gap-1.5" aria-hidden>
+    <span className={`flex flex-wrap items-end ${small ? "mt-2 gap-[3px]" : "mt-3 gap-1.5"}`} aria-hidden>
       {Array.from({ length: n }, (_, i) => (
         <i key={i} className={`pg-tile block bg-lilac ${shape}`} />
       ))}
@@ -194,8 +196,210 @@ function PhoneCard({ p, mid, grid }: { p: Pack; mid: boolean; grid?: boolean }) 
   );
 }
 
+/** the phone presentation runs when there is room for it; otherwise (phone on its side, reduced motion) the swipeable row below does */
+const PHONE_STAGE = "(max-width: 1023px) and (min-height: 521px) and (prefers-reduced-motion: no-preference)";
+
+/** one package, compact enough to be read on a single phone screen */
+function CompactSlide({ p, mid }: { p: Pack; mid: boolean }) {
+  const stat = (to: number | null, label: string, node: ReactNode, shown?: string) => (
+    <div className="min-w-0">
+      {to !== null ? <span data-count={to} className="display block text-[1.6rem] leading-none text-paper">{to}</span> : <span className="display block whitespace-nowrap text-[1.6rem] leading-none text-paper">{shown}</span>}
+      <span className="mono mt-1 block text-[0.54rem] text-paper/65">{label}</span>
+      {node}
+    </div>
+  );
+  return (
+    <li className="pg-slot absolute inset-0 flex items-center justify-center will-change-transform">
+      <article
+        className={`pg-fit relative flex w-[min(86vw,27rem)] shrink-0 flex-col overflow-hidden rounded-[1.6rem] border p-5 [@media(max-height:640px)]:p-4 ${
+          mid ? "border-signal/70 bg-gradient-to-b from-[#2c1766] via-[#1a0d3a] to-ink shadow-[0_24px_60px_-24px_rgba(106,61,255,0.85)]" : "border-paper/14 bg-gradient-to-b from-[#1d1d21] via-ink-2 to-ink"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <p className="mono text-[0.66rem] text-lilac">Package {p.no}</p>
+          <span className={`mono rounded-full border px-2.5 py-1 text-[0.54rem] ${mid ? "border-lilac/60 bg-lilac/15 text-paper" : "border-paper/20 text-paper/70"}`}>{p.tag}</span>
+        </div>
+        <h3 className="display pg-name mt-3 text-[2.35rem] [@media(max-height:640px)]:mt-2 [@media(max-height:640px)]:text-[1.9rem] leading-[0.95] text-paper">{p.name}</h3>
+        <p className="serif-i mt-1 text-[1.05rem] leading-tight text-lilac">{p.line}</p>
+        <p className="mt-3 flex items-baseline gap-2 [@media(max-height:640px)]:mt-1.5">
+          <span data-count={p.price} data-money className="display text-[2.25rem] leading-none [@media(max-height:640px)]:text-[1.85rem] text-paper">{inr(p.price)}</span>
+          <span className="mono text-[0.62rem] text-paper/60">/ month</span>
+        </p>
+
+        <div className="mt-4 grid grid-cols-3 gap-3 border-t border-paper/12 pt-4 [@media(max-height:640px)]:mt-2.5 [@media(max-height:640px)]:pt-2.5">
+          {stat(p.reels, "HQ reels", <Tiles n={p.reels} kind="reel" small />)}
+          {stat(p.carousels, "Posts", <Tiles n={p.carousels} kind="post" small />)}
+          {stat(null, "Stories", <Tiles n={p.stories} kind="story" extra={p.storiesMax ? p.storiesMax - p.stories : 0} small />, p.storiesLabel)}
+        </div>
+
+        <ul className="mt-4 border-t border-paper/12 pt-1 [@media(max-height:640px)]:mt-2.5">
+          {p.perks.map((x) => (
+            <li key={x.k} className="pg-perk flex items-center gap-2.5 border-b border-paper/8 py-[0.36rem] last:border-b-0 [@media(max-height:640px)]:py-[0.2rem]">
+              <span aria-hidden className={`mono grid h-4 w-4 shrink-0 place-items-center rounded-full text-[0.58rem] leading-none ${x.on === false ? "border border-paper/25 text-paper/40" : "bg-lilac text-ink"}`}>
+                {x.on === false ? "–" : "✓"}
+              </span>
+              <span className={`min-w-0 flex-1 text-[0.74rem] font-medium leading-[1.25] ${x.on === false ? "text-paper/50" : "text-paper"}`}>{x.k}</span>
+              <span className={`shrink-0 text-right text-[0.68rem] leading-[1.25] ${x.on === false ? "text-paper/40" : "text-paper/60"}`}>{x.s ?? x.v}</span>
+            </li>
+          ))}
+        </ul>
+
+        <Link href="/contact" className={`mono mt-3 flex min-h-11 items-center justify-between gap-3 rounded-full px-5 text-[0.7rem] ${mid ? "bg-paper text-ink" : "border border-paper/30 text-paper"}`}>
+          Discuss {p.name}
+          <span aria-hidden>→</span>
+        </Link>
+      </article>
+    </li>
+  );
+}
+
 /**
- * The phone presentation: a swipeable row, native scroll (so vertical scrolling stays natural and you can always scroll past it).
+ * The desktop presentation, on a phone: the screen holds (CSS sticky, so it stays smooth under a thumb) while scrolling slides
+ * the packages across one at a time and settles on each. A sideways swipe or the step names move too. Transforms and opacity
+ * only (no blur): that is what a phone can animate without stutter.
+ */
+function PhoneStage() {
+  const wrap = useRef<HTMLDivElement>(null);
+  const go = useRef<(i: number) => void>(() => {});
+  const n = packages.length;
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(PHONE_STAGE, () => {
+        const el = wrap.current!;
+        const area = el.querySelector<HTMLElement>(".pg-area")!;
+        const slots = gsap.utils.toArray<HTMLElement>(".pg-slot", el);
+        const cards = gsap.utils.toArray<HTMLElement>(".pg-fit", el);
+        const ghosts = gsap.utils.toArray<HTMLElement>(".pg-ghost", el);
+        const steps = gsap.utils.toArray<HTMLElement>(".pg-step", el);
+        const bar = el.querySelector<HTMLElement>(".pg-bar")!;
+        let active = -1;
+        let seen = false; // the first reveal waits until the stage is on screen
+
+        // every card the same height, and the whole thing scaled down only if this screen is too short for it
+        const fit = () => {
+          gsap.set(cards, { clearProps: "minHeight,transform" });
+          const h = Math.max(...cards.map((c) => c.offsetHeight));
+          if (!h || !area.clientHeight) return;
+          gsap.set(cards, { minHeight: h, scale: Math.min(1, area.clientHeight / h) });
+        };
+
+        const apply = (p: number) => {
+          slots.forEach((sl, i) => {
+            const d = i - p;
+            const f = Math.max(0, 1 - Math.abs(d));
+            gsap.set(sl, { x: d * window.innerWidth * 0.84, scale: 0.84 + 0.16 * f, opacity: 0.35 + 0.65 * f, rotateY: d * -14, zIndex: Math.round(f * 10) });
+            gsap.set(ghosts[i], { opacity: 0.16 * f, xPercent: d * -30 });
+          });
+          gsap.set(bar, { scaleX: p / (n - 1) });
+          const a = Math.round(p);
+          if (a !== active) {
+            active = a;
+            steps.forEach((st, i) => {
+              st.classList.toggle("on", i === a);
+              st.setAttribute("aria-current", String(i === a));
+            });
+            slots.forEach((sl, i) => (sl.inert = i !== a));
+            if (seen) reveal(slots[a]);
+          }
+        };
+
+        fit();
+        apply(0);
+        const state = { p: 0 };
+        const tween = gsap.to(state, {
+          p: n - 1,
+          ease: "none",
+          onUpdate: () => apply(state.p),
+          scrollTrigger: {
+            trigger: el,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.3,
+            snap: { snapTo: 1 / (n - 1), duration: { min: 0.2, max: 0.55 }, delay: 0.1, ease: "power2.inOut", inertia: false },
+            onRefresh: () => {
+              fit();
+              apply(state.p);
+            },
+          },
+        });
+        ScrollTrigger.create({
+          trigger: el,
+          start: "top 45%",
+          once: true,
+          onEnter: () => {
+            seen = true;
+            reveal(slots[Math.max(0, active)]);
+          },
+        });
+
+        go.current = (i) => {
+          const st = tween.scrollTrigger;
+          if (st) window.scrollTo({ top: st.start + (Math.max(0, Math.min(n - 1, i)) / (n - 1)) * (st.end - st.start), behavior: "smooth" });
+        };
+
+        let x = 0;
+        let y = 0;
+        const down = (e: TouchEvent) => {
+          x = e.touches[0].clientX;
+          y = e.touches[0].clientY;
+        };
+        const up = (e: TouchEvent) => {
+          const dx = e.changedTouches[0].clientX - x;
+          const dy = e.changedTouches[0].clientY - y;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) go.current(active + (dx < 0 ? 1 : -1));
+        };
+        area.addEventListener("touchstart", down, { passive: true });
+        area.addEventListener("touchend", up, { passive: true });
+        document.fonts?.ready.then(fit);
+        return () => {
+          area.removeEventListener("touchstart", down);
+          area.removeEventListener("touchend", up);
+          slots.forEach((sl) => (sl.inert = false));
+          go.current = () => {};
+        };
+      });
+    },
+    { scope: wrap }
+  );
+
+  return (
+    <div ref={wrap} className="pg-pstage -mx-[var(--pad)] mt-4" style={{ height: `calc(${100 + (n - 1) * 60}svh)` }}>
+      <div className="sticky top-0 flex h-svh flex-col overflow-hidden pb-3 pt-[4.6rem]">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center overflow-hidden">
+          {packages.map((p, i) => (
+            <span key={p.id} className="pg-ghost display absolute bottom-0 whitespace-nowrap text-[34vw] leading-[0.8] text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.9)]" style={{ opacity: i === 0 ? 0.16 : 0 }}>
+              {p.name}
+            </span>
+          ))}
+        </div>
+        <div className="relative z-10 px-[var(--pad)]">
+          <ul className="flex justify-between">
+            {packages.map((p, i) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => go.current(i)} className={`pg-step mono flex min-h-11 items-center gap-1.5 text-[0.64rem] text-paper ${i === 0 ? "on" : ""}`}>
+                  <span className="text-lilac">{p.no}</span> {p.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="relative h-px bg-paper/15">
+            <span className="pg-bar absolute inset-y-0 left-0 w-full origin-left bg-lilac" style={{ transform: "scaleX(0)" }} />
+          </div>
+        </div>
+        <ul className="pg-area relative z-10 mt-2 min-h-0 flex-1 [perspective:1200px]" aria-label="Monthly packages">
+          {packages.map((p, i) => (
+            <CompactSlide key={p.id} p={p} mid={i === 1} />
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The fallback for phones on their side and reduced motion: a swipeable row, native scroll (so vertical scrolling stays natural and you can always scroll past it).
  * As the row moves, the card nearest the middle grows sharp and full, the others sit back; the card that takes focus plays the same
  * reveal as the desktop slide. Arrows and the step bar move between cards.
  */
@@ -264,7 +468,7 @@ function PhoneRow() {
   }, []);
 
   return (
-    <div className="lg:hidden">
+    <div className="pg-prow lg:hidden">
       <ul
         ref={row}
         tabIndex={0}
@@ -494,8 +698,8 @@ export function Packages() {
   );
 
   return (
-    <section ref={root} id="packages" data-nav="dark" aria-labelledby="pg-title" className="relative z-10 -mt-8 overflow-hidden rounded-t-[1.75rem] bg-ink text-paper">
-      <style>{`.pg-scroll::-webkit-scrollbar{display:none}.pg-step{opacity:.4;transition:opacity .4s}.pg-step.on{opacity:1}.pg-faint{background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:16px 16px}`}</style>
+    <section ref={root} id="packages" data-nav="dark" aria-labelledby="pg-title" className="relative z-10 -mt-8 overflow-clip rounded-t-[1.75rem] bg-ink text-paper">
+      <style>{`.pg-pstage{display:none}@media ${PHONE_STAGE}{.pg-pstage{display:block}.pg-prow{display:none}}.pg-scroll::-webkit-scrollbar{display:none}.pg-step{opacity:.4;transition:opacity .4s}.pg-step.on{opacity:1}.pg-faint{background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px);background-size:16px 16px}`}</style>
       <div aria-hidden className="pg-faint pointer-events-none absolute inset-0" />
       <div aria-hidden className="pointer-events-none absolute -left-[20%] top-[8%] h-[38rem] w-[38rem] [background:radial-gradient(closest-side,rgba(106,61,255,0.30),transparent)]" />
       <div aria-hidden className="pointer-events-none absolute -right-[15%] top-[48%] h-[34rem] w-[34rem] [background:radial-gradient(closest-side,rgba(164,139,255,0.2),transparent)]" />
@@ -551,7 +755,8 @@ export function Packages() {
         </div>
         </div>
 
-        {/* phones: the same presentation as a swipeable row */}
+        {/* phones: the same presentation, compact. The swipeable row takes over where it cannot run */}
+        <PhoneStage />
         <PhoneRow />
 
         {/* desktop with reduced motion: no pinned slideshow (it needs the scroll animation), just all three packages side by side, fully readable */}

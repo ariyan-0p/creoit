@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { catalogue, categories, byId, priceLabel, type CatalogueItem } from "@/content/catalogue";
-import { PixelIcon } from "@/components/ui/PixelIcon";
+import { ServiceIcon } from "@/components/ui/ServiceIcon";
 import { useLenis } from "@/providers/SmoothScrollProvider";
 
 type Step = "list" | "form" | "sent";
@@ -24,11 +24,11 @@ const MAX_QTY = 99;
 const catOf = (id: string) => categories.find((c) => c.id === id)!;
 /** a restrained colour for each category's tile: always from the CREOIT palette (purple, lilac, ink), alternating so the grid has rhythm */
 const TONES = [
-  { tile: "from-paper to-[#ece6ff]", icon: "text-signal", bar: "bg-signal" },
-  { tile: "from-paper to-[#f4f1fb]", icon: "text-ink", bar: "bg-ink" },
-  { tile: "from-paper to-[#e4dcff]", icon: "text-[#4a22d9]", bar: "bg-lilac" },
-  { tile: "from-paper to-[#f4f1fb]", icon: "text-signal", bar: "bg-signal" },
-  { tile: "from-paper to-[#ece6ff]", icon: "text-ink", bar: "bg-ink" },
+  { bar: "bg-signal" },
+  { bar: "bg-ink" },
+  { bar: "bg-lilac" },
+  { bar: "bg-signal" },
+  { bar: "bg-ink" },
 ] as const;
 
 /**
@@ -140,9 +140,7 @@ function CategoryPopup({
       <div ref={panel} className="relative flex max-h-[86svh] w-full flex-col overflow-hidden rounded-t-[1.75rem] bg-[#f1ecff] text-ink shadow-[0_-20px_70px_-20px_rgba(10,10,11,0.6)] md:max-h-[82svh] md:max-w-[62rem] md:rounded-[1.75rem]">
         <div className="flex items-start justify-between gap-4 border-b border-ink/10 px-5 py-4 sm:px-7 sm:py-5">
           <div className="flex min-w-0 items-center gap-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[28%] bg-ink text-paper">
-              <PixelIcon name={cat.icon} className="h-[52%] w-[52%]" />
-            </span>
+            <ServiceIcon id={cat.id} className="h-14 w-14 shrink-0" />
             <div className="min-w-0">
               <h3 className="display text-[clamp(1.3rem,2.2vw,1.9rem)] leading-[1]">{cat.name}</h3>
               <p className="mt-1.5 text-[0.9rem] leading-snug text-ink/70">{cat.blurb}</p>
@@ -168,8 +166,8 @@ function CategoryPopup({
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      <span className={`pk-tile relative grid h-12 w-12 shrink-0 place-items-center rounded-[28%] border transition-colors duration-300 ${on ? "border-ink bg-ink text-paper" : "border-ink/10 bg-gradient-to-b from-paper to-[#f1edfb] text-ink"}`}>
-                        <PixelIcon name={cat.icon} className="pk-ico h-[52%] w-[52%]" />
+                      <span className="pk-tile relative block h-14 w-14 shrink-0">
+                        <ServiceIcon id={cat.id} className="pk-ico h-full w-full" />
                         {on && <span className="mono absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[0.72rem] leading-none text-paper">{qty}</span>}
                       </span>
                       <span className="display block min-w-0 text-[1.15rem] leading-[1.1]">{o.title}</span>
@@ -214,7 +212,7 @@ function CategoryPopup({
           </p>
           <div className="flex items-center gap-3">
             {count > 0 && (
-              <button type="button" onClick={onViewList} className="mono min-h-11 rounded-full bg-signal px-5 text-[0.74rem] text-paper transition-[filter] hover:brightness-110 lg:hidden">
+              <button type="button" onClick={onViewList} className="mono min-h-11 shrink-0 whitespace-nowrap rounded-full bg-signal px-5 text-[0.74rem] text-paper transition-[filter] hover:brightness-110 lg:hidden">
                 View list →
               </button>
             )}
@@ -462,10 +460,8 @@ export function ServicePicker() {
                           }}
                           className="pk-btn group flex w-full max-w-[9rem] flex-col items-center gap-2.5 text-center"
                         >
-                          <span
-                            className={`pk-tile relative grid aspect-square w-[clamp(3.9rem,6.6vw,6.2rem)] place-items-center rounded-[28%] border border-ink/10 bg-gradient-to-b ${tone.tile} ${tone.icon} shadow-[0_10px_24px_-14px_rgba(40,20,90,0.55)] transition-[border-color,box-shadow,transform] duration-300 group-hover:-translate-y-1 group-hover:border-signal/50 group-hover:shadow-[0_16px_30px_-14px_rgba(106,61,255,0.6)] group-focus-visible:border-signal`}
-                          >
-                            <PixelIcon name={c.icon} className="pk-ico h-[48%] w-[48%]" />
+                          <span className="pk-tile relative block aspect-square w-[clamp(4.3rem,7.2vw,6.8rem)] transition-transform duration-300 group-hover:-translate-y-1">
+                            <ServiceIcon id={c.id} className="h-full w-full" />
                             <span
                               aria-hidden
                               className={`mono absolute -right-1.5 -top-1.5 grid h-[1.45rem] min-w-[1.45rem] place-items-center rounded-full border px-1 text-[0.78rem] leading-none transition-colors duration-300 ${
@@ -477,7 +473,7 @@ export function ServicePicker() {
                           </span>
                           {/* the readable name, with a small palette accent */}
                           <span className={`h-[3px] w-5 rounded-full ${tone.bar}`} aria-hidden />
-                          <span className="max-w-full text-[0.8rem] font-medium leading-[1.25] text-ink sm:text-[0.9rem]">{c.name}</span>
+                          <span className="max-w-full text-[0.8rem] font-medium leading-[1.25] text-ink max-[359px]:text-[0.68rem] sm:text-[0.9rem]">{c.name}</span>
                         </button>
                       </li>
                     );
@@ -640,7 +636,7 @@ function Panel({
             {chosen.length === 0 && <li className="py-6 text-[0.95rem] leading-snug text-ink/50">Nothing here yet. Press Add on any service and it lands in this list.</li>}
             {chosen.map((o) => (
               <li key={o.id} className="pk-item flex items-center gap-3 border-b border-ink/10 py-3 last:border-b-0">
-                <PixelIcon name={catOf(o.cat).icon} className="h-7 w-7 shrink-0 text-ink" />
+                <ServiceIcon id={o.cat} className="h-9 w-9 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="mono block text-ink/45">{catOf(o.cat).short}</span>
                   <span className="display block truncate text-[1.05rem] leading-tight">{o.title}</span>

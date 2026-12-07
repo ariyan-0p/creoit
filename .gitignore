@@ -45,3 +45,6 @@ next-env.d.ts
 /creoit-admin
 /creoit-mobile
 /creoit-signing
+
+# source artwork (the web copies are in public/images/services)
+/Creoit_Transparent_Icons/
