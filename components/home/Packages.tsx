@@ -365,7 +365,7 @@ function PhoneStage() {
   );
 
   return (
-    <div ref={wrap} className="pg-pstage -mx-[var(--pad)] mt-4" style={{ height: `calc(${100 + (n - 1) * 60}svh)` }}>
+    <div ref={wrap} className="pg-pstage -mx-[var(--pad)] mt-4 max-md:mt-16" style={{ height: `calc(${100 + (n - 1) * 60}svh)` }}>
       <div className="sticky top-0 flex h-svh flex-col overflow-hidden pb-3 pt-[4.6rem]">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center overflow-hidden">
           {packages.map((p, i) => (
@@ -862,15 +862,18 @@ export function Packages() {
       <div aria-hidden className="pointer-events-none absolute -left-[20%] top-[8%] h-[38rem] w-[38rem] [background:radial-gradient(closest-side,rgba(106,61,255,0.30),transparent)]" />
       <div aria-hidden className="pointer-events-none absolute -right-[15%] top-[48%] h-[34rem] w-[34rem] [background:radial-gradient(closest-side,rgba(164,139,255,0.2),transparent)]" />
 
-      <div className="relative px-[var(--pad)] pb-[clamp(5rem,10vw,9rem)] pt-[clamp(4.5rem,9vw,8.5rem)]">
+      <div className="relative px-[var(--pad)] pb-[clamp(5rem,10vw,9rem)] pt-[clamp(4.5rem,9vw,8.5rem)] max-md:pt-32">
         <div className="pg-head max-w-[52rem]">
           <p className="mono flex items-center gap-3 text-lilac">
             <i className="rec" /> Monthly retainers
           </p>
-          <h2 id="pg-title" className="display mt-5 text-[clamp(2rem,4.8vw,4.6rem)] leading-[0.98]">
+          <h2 id="pg-title" className="display mt-5 text-[clamp(2rem,4.8vw,4.6rem)] leading-[0.98] max-md:mt-8">
             Three ways to keep <span className="serif-i text-lilac">showing up.</span>
           </h2>
-          <p className="mt-5 max-w-[34rem] text-[1.02rem] leading-snug text-paper/65">Content, creative and digital marketing on a monthly retainer. Pick the rhythm that fits your brand; every package comes with reporting, meetings and complimentary Google SEO.</p>
+          <p className="mt-5 max-w-[34rem] text-[1.02rem] leading-snug text-paper/65 max-md:mt-6 max-md:text-[0.98rem] max-md:text-paper/55">
+            <span className="max-md:hidden">Content, creative and digital marketing on a monthly retainer. Pick the rhythm that fits your brand; every package comes with reporting, meetings and complimentary Google SEO.</span>
+            <span className="md:hidden">Pick the rhythm that fits your brand.</span>
+          </p>
         </div>
 
         {/* desktop: the presentation (pinned, slides across one package at a time) */}
