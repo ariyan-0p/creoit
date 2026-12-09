@@ -22,6 +22,21 @@ const MEMBERS = team;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
+/** where each face sits in its photo, as an object-position (x% y%), so every crop keeps the face in frame */
+const FOCUS: Record<string, string> = {
+  "sujal-sharma": "62% 62%",
+  "rohit-prajapati": "58% 8%",
+  "vaishali-mankar": "50% 6%",
+  "aman-kumar": "56% 10%",
+  "sushant-mehndole": "50% 24%",
+  "ariyan-samal": "84% 26%",
+};
+const focus = (id: string) => FOCUS[id] ?? "50% 20%";
+
+/** the shade behind the text: only where the words are (left side on a wide strip, the bottom on a phone band), never over the face */
+const shadeWide = (tint: string) => `linear-gradient(90deg, ${tint}f2 0%, ${tint}b8 34%, ${tint}40 54%, transparent 72%), linear-gradient(0deg, ${tint}99 0%, transparent 34%)`;
+const shadeTall = (tint: string) => `linear-gradient(0deg, ${tint}f5 0%, ${tint}e0 26%, ${tint}66 41%, transparent 56%)`;
+
 /** each person's colour: it tints the photo and the details */
 const TINTS = ["#6a3dff", "#2a0f73", "#4a22d9", "#140021", "#7a4dff", "#1c0a4a"];
 
@@ -107,14 +122,14 @@ export function Team() {
           const a = strips.map((_, i) => (i === 0 ? intro.v : clamp(p - (i - 1))));
           const e = strips.map((_, i) => Math.max(0, 1 - Math.abs(p - i)));
           const sumFolded = a.reduce((sum, v) => sum + v * c, 0);
+          const openMax = T - (n - 1) * c; // desktop: the open strip's width, fixed at what it will be once everyone has risen
           strips.forEach((s, i) => {
-            const size = a[i] * c + e[i] * (T - sumFolded);
+            const size = a[i] * c + e[i] * (vertical ? T - sumFolded : openMax - c);
             const rise = (1 - ease(a[i])) * ul.clientHeight;
             gsap.set(s, { ...(vertical ? { height: size } : { width: size }), y: rise, visibility: a[i] <= 0.001 ? "hidden" : "visible" });
             const img = s.querySelector<HTMLElement>(".tm-img");
             if (img && !vertical) img.style.filter = `grayscale(${(1 - e[i]).toFixed(2)})`;
-            const tint = s.querySelector<HTMLElement>(".tm-tint");
-            if (tint) tint.style.opacity = String(0.35 + 0.65 * e[i]);
+            s.querySelectorAll<HTMLElement>(".tm-tint").forEach((t) => (t.style.opacity = String(0.3 + 0.7 * e[i])));
             const lab = s.querySelector<HTMLElement>(".tm-col");
             if (lab) lab.style.opacity = String(1 - clamp(e[i] * 2));
           });
@@ -126,6 +141,8 @@ export function Team() {
         const show = (idx: number, instant = false) => {
           if (idx === shown) return;
           shown = idx;
+          const ghost = ul.querySelector<HTMLElement>(".tm-ghost");
+          if (ghost) ghost.textContent = String(idx + 1).padStart(2, "0");
           strips.forEach((s, i) => {
             const ex = s.querySelector<HTMLElement>(".tm-ex");
             if (ex) {
@@ -225,11 +242,15 @@ export function Team() {
         <div className="h-[calc(100svh+var(--n)*58svh)] max-lg:h-[calc(100svh+var(--n)*40svh)]">
           <div className="sticky top-0 h-svh overflow-hidden max-lg:pb-2 max-lg:pt-[4.6rem]">
             <ul className="tm-ul group/ul relative flex h-full overflow-hidden max-lg:flex-col max-lg:rounded-[1.4rem]" data-tight="false" aria-label="The team">
+              <span aria-hidden className="tm-ghost display pointer-events-none absolute inset-y-0 right-0 z-0 flex items-center pr-[3vw] text-[clamp(10rem,26vw,28rem)] leading-none text-transparent opacity-[0.16] [-webkit-text-stroke:1.5px_rgba(255,255,255,0.9)] max-lg:hidden">
+                01
+              </span>
               {MEMBERS.map((m, i) => (
                 <li key={m.id} className="tm-s relative min-h-0 min-w-0 shrink-0 overflow-hidden" style={{ background: TINTS[i % TINTS.length], zIndex: i + 1 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={m.photo} alt={m.name} loading="eager" decoding="async" draggable={false} className="tm-img absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
-                  <div aria-hidden className="tm-tint absolute inset-0" style={{ background: `linear-gradient(180deg, ${TINTS[i % TINTS.length]}26 0%, ${TINTS[i % TINTS.length]}d9 62%, ${TINTS[i % TINTS.length]} 100%)` }} />
+                  <img src={m.photo} alt={m.name} loading="eager" decoding="async" draggable={false} className="tm-img absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus(m.id) }} />
+                  <div aria-hidden className="tm-tint absolute inset-0 max-lg:hidden" style={{ background: shadeWide(TINTS[i % TINTS.length]) }} />
+                  <div aria-hidden className="tm-tint absolute inset-0 lg:hidden" style={{ background: shadeTall(TINTS[i % TINTS.length]) }} />
 
                   {/* folded: the number and the name, standing up on a desktop strip, along a phone band */}
                   <div aria-hidden className="tm-col pointer-events-none absolute inset-0 flex items-end justify-between p-4 text-paper max-lg:items-center max-lg:px-4 max-lg:py-0 lg:flex-col lg:items-start lg:justify-between">
@@ -256,8 +277,8 @@ export function Team() {
           {MEMBERS.map((m, i) => (
             <li key={m.id} className="relative flex min-h-[28rem] flex-col justify-end overflow-hidden rounded-[1.6rem] p-6" style={{ background: TINTS[i % TINTS.length] }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={m.photo} alt={m.name} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
-              <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${TINTS[i % TINTS.length]}33 0%, ${TINTS[i % TINTS.length]}cc 70%, ${TINTS[i % TINTS.length]} 100%)` }} />
+              <img src={m.photo} alt={m.name} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus(m.id) }} />
+              <div aria-hidden className="absolute inset-0" style={{ background: shadeTall(TINTS[i % TINTS.length]) }} />
               <div className="relative">
                 <Details m={m} i={i} last={i === n - 1} />
               </div>
