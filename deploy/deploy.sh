@@ -27,9 +27,17 @@ echo "▸ building on the server and reloading…"
 "${SSH[@]}" "$USER_AT" 'cd /var/www/creoit \
   && export NEXT_TELEMETRY_DISABLED=1 BRANDS_API_URL=http://127.0.0.1:4000 \
   && npm ci --no-audit --no-fund >/dev/null \
+  && rm -rf .next/cache \
   && npm run build >/dev/null \
   && pm2 startOrReload deploy/ecosystem.config.cjs --update-env \
   && pm2 save >/dev/null \
-  && sleep 2 && curl -s -o /dev/null -w "site answers: HTTP %{http_code}\n" http://127.0.0.1:3000/'
+  && sleep 2 && curl -s -o /dev/null -w "site answers: HTTP %{http_code}\n" http://127.0.0.1:3000/ \
+  && for i in $(seq 1 15); do \
+       css=$(curl -s http://127.0.0.1:3000/ | grep -o "/_next/static/chunks/[A-Za-z0-9_-]*\.css" | head -1); \
+       if [ -n "$css" ] && [ -f ".next/${css#/_next/}" ]; then echo "the served page matches the new build"; break; fi; \
+       echo "waiting for the served page to match the new build..."; \
+       [ "$i" = 4 ] && pm2 restart creoit >/dev/null; \
+       sleep 4; \
+     done'
 
 echo "✓ live."
