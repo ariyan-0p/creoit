@@ -3,11 +3,11 @@
 import type { ReactNode } from "react";
 import { Preloader } from "./Preloader";
 import { Nav } from "./Nav";
+import { Footer } from "./Footer";
 import { PausePaint } from "./PausePaint";
 
 /**
- * Shell — persistent chrome: the preloader, the nav and <main>.
- * (There is no footer for now. components/shell/Footer.tsx and the --footer-* variables in globals.css are kept for when one returns.)
+ * Shell — persistent chrome: the preloader, the nav, <main> and the footer (an ordinary footer at the end of every page).
  */
 export function Shell({ children }: { children: ReactNode }) {
   return (
@@ -19,6 +19,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main id="main" className="relative z-10 bg-ink">
         {children}
       </main>
+      <Footer />
     </div>
   );
 }

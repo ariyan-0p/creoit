@@ -8,6 +8,7 @@ import { Work } from "@/components/home/Work";
 import { Globe } from "@/components/home/Globe";
 import { Questions } from "@/components/home/Questions";
 import { Culture } from "@/components/home/Culture";
+import { Closing } from "@/components/home/Closing";
 
 import { getBrands } from "@/lib/brands";
 
@@ -25,6 +26,7 @@ export default async function HomePage() {
       <Globe />
       <Questions />
       <Culture />
+      <Closing />
     </div>
   );
 }

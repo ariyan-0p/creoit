@@ -1,74 +1,98 @@
 "use client";
 
 /**
- * Footer — fixed underneath the page and uncovered as <main> scrolls away
- * (the "curtain" reveal). Height is driven by --footer-h (globals.css), which <main> also uses as its bottom margin,
- * so the two always match. Compact: the headline, one clear contact action, the email, the socials and the small print.
+ * Footer — the end of every page. A calm, light block after the dark closing scene: where to go, who to write to, and a wordmark
+ * cropped by the bottom edge. (It is an ordinary footer at the end of the page, not a curtain.)
  */
 
 import Link from "next/link";
-import { SOCIALS, EMAIL } from "@/lib/site";
+import { SOCIALS, EMAIL, NAV_LINKS } from "@/lib/site";
 import { Clock } from "./Clock";
+
+const WHAT = ["Branding", "Content", "Performance", "Digital"];
+const COMPANY = NAV_LINKS.filter((l) => !["What We Do", "Contact"].includes(l.label));
+const head = "mono mb-5 text-[0.7rem] text-signal";
+const link = "u-link text-[1.05rem] leading-tight";
 
 export function Footer() {
   return (
-    <footer
-      className="footer-curtain fixed inset-x-0 bottom-0 z-0 flex flex-col justify-between overflow-hidden bg-deep px-[var(--pad)] pb-14 pt-10 text-paper md:pb-14 md:pt-14"
-      style={{ height: "var(--footer-h)" }}
-    >
-      <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end md:gap-10">
-        <div className="min-w-0">
-          <p className="mono mb-3 flex items-center gap-3 text-dim md:mb-4">
-            <i className="rec" /> Next frame is yours
-          </p>
-          <Link href="/contact" className="group block">
-            <h2 className="display text-[clamp(2.2rem,6.6vw,6.6rem)] leading-[0.95]">
-              Let&apos;s make something <span className="serif-i whitespace-nowrap text-lilac">unforgettable</span>
-            </h2>
-          </Link>
+    <footer data-nav="light" className="relative z-10 overflow-hidden bg-[#ece6ff] text-ink">
+      <div className="px-[var(--pad)] pt-[clamp(3.5rem,6vw,5.5rem)]">
+        <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.1fr_1.3fr]">
+          <nav aria-label="What we do">
+            <p className={head}>What we do</p>
+            <ul className="grid gap-3">
+              {WHAT.map((w) => (
+                <li key={w}>
+                  <Link href="/what-we-do" className={link}>
+                    {w}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link href="/#packages" className={link}>
+                  Monthly packages
+                </Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Company">
+            <p className={head}>Company</p>
+            <ul className="grid gap-3">
+              {COMPANY.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className={link}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div>
+            <p className={head}>Contact us</p>
+            <ul className="grid gap-3">
+              <li>
+                <a href={`mailto:${EMAIL}`} className="serif-i u-link text-[1.5rem] leading-tight">
+                  {EMAIL}
+                </a>
+              </li>
+              {SOCIALS.map((s) => (
+                <li key={s.href}>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" className={link}>
+                    {s.label} <span aria-hidden>↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="max-w-[26rem] text-[0.95rem] leading-relaxed text-ink/70 sm:col-span-2 lg:col-span-1">
+            <p>Planned, shot, edited and posted by one team in Bhopal. Write to us with a goal, a question, or just to say hello.</p>
+            <Link href="/contact" className="mono mt-6 inline-flex min-h-11 items-center gap-3 rounded-full bg-signal px-7 text-[0.74rem] text-paper transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-ink">
+              Start a project <span aria-hidden>↗</span>
+            </Link>
+          </div>
         </div>
 
-        {/* one clear contact action: a plain button, no spinning badge */}
-        <Link
-          href="/contact"
-         
-          className="mono group inline-flex shrink-0 items-center gap-3 rounded-full bg-signal px-8 py-4 text-[0.78rem] transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-lilac hover:text-ink"
-        >
-          Start a project <span aria-hidden className="transition-transform duration-500 group-hover:rotate-45">↗</span>
-        </Link>
-      </div>
-
-      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="mono mb-2 text-dim">Email</p>
-          <a href={`mailto:${EMAIL}`} className="serif-i u-link text-[1.5rem] md:text-[1.9rem]">
-            {EMAIL}
-          </a>
+        <div className="mono mt-[clamp(3rem,6vw,5rem)] flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-ink/15 pt-5 text-[0.66rem] text-ink/60">
+          <span>© {new Date().getFullYear()} CREOIT. All frames reserved.</span>
+          <span>
+            Bhopal <Clock />
+          </span>
+          <span>
+            Powered by{" "}
+            <a href="https://ariyan-0p.github.io/Ariyan-portlio/" target="_blank" rel="noopener noreferrer" className="u-link text-ink">
+              Ariyan Samal ↗
+            </a>
+          </span>
         </div>
-        <ul className="mono flex flex-wrap gap-x-6 gap-y-2">
-          {SOCIALS.map((s) => (
-            <li key={s.href}>
-              <a href={s.href} target="_blank" rel="noopener noreferrer" className="u-link">
-                {s.label} ↗
-              </a>
-            </li>
-          ))}
-        </ul>
       </div>
 
-      <div className="mono flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-paper/15 pt-4 text-dim">
-        <span>© {new Date().getFullYear()} CREOIT. All frames reserved.</span>
-        <span>
-          Bhopal <Clock seconds />
-        </span>
-        <span className="max-md:hidden">We create what people remember.</span>
-      </div>
-      {/* the credit: centred on its own line at the very bottom */}
-      <p className="mono absolute inset-x-0 bottom-3 text-center text-dim md:bottom-4">
-        Powered by{" "}
-        <a href="https://ariyan-0p.github.io/Ariyan-portlio/" target="_blank" rel="noopener noreferrer" className="u-link text-paper">
-          Ariyan Samal ↗
-        </a>
+      {/* the wordmark, cropped by the bottom edge */}
+      <p aria-hidden className="serif-i pointer-events-none mt-[clamp(1rem,3vw,2.5rem)] select-none whitespace-nowrap text-center text-[clamp(7rem,27vw,30rem)] leading-[0.72] text-signal/90">
+        creoit.
       </p>
     </footer>
   );
