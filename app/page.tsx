@@ -11,9 +11,10 @@ import { Culture } from "@/components/home/Culture";
 import { Closing } from "@/components/home/Closing";
 
 import { getBrands } from "@/lib/brands";
+import { getReels } from "@/lib/reels";
 
 export default async function HomePage() {
-  const brands = await getBrands();
+  const [brands, reels] = await Promise.all([getBrands(), getReels()]);
   return (
     <div className="relative">
       <Hero />
@@ -22,7 +23,7 @@ export default async function HomePage() {
       <EndToEnd />
       <Brands clients={brands} />
       <Team />
-      <Work />
+      <Work reels={reels} />
       <Globe />
       <Questions />
       <Culture />

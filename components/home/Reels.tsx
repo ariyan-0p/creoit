@@ -6,7 +6,8 @@
  * Desktop: the screen holds while scrolling turns an arc of reels; the one in the middle plays (muted) inside a viewfinder with REC
  * and a running timecode, the rest lean away. Phone: the same, as a swipe row. Tap or click the middle reel to open the full-screen
  * player (sound, swipe or arrow keys for the next reel, scrubber). Only the middle reel ever plays, and nothing autoplays with
- * reduced motion or Save-Data. The list lives in content/reels.ts; until it has real reels the demo reels stand in.
+ * reduced motion or Save-Data. The reels come from the admin ("Website Reels", read by lib/reels.ts); until one is published the demo reels
+ * in content/reels.ts stand in.
  */
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
@@ -15,7 +16,7 @@ import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { useLenis } from "@/providers/SmoothScrollProvider";
-import { reels, demoReels, type Reel } from "@/content/reels";
+import { demoReels, type Reel } from "@/content/reels";
 
 const DESK = "(min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)";
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -497,13 +498,13 @@ function Player({ list, start, onClose }: { list: Reel[]; start: number; onClose
   );
 }
 
-export function Reels() {
+export function Reels({ items = [] }: { items?: Reel[] }) {
   const [open, setOpen] = useState<number | null>(null);
   const [inView, setInView] = useState(false);
   const root = useRef<HTMLElement>(null);
   const autoplay = useAutoplayOk();
 
-  const list = reels.length ? reels : demoReels; // until real reels are added, the demo reels show the design
+  const list = items.length ? items : demoReels; // until a real reel is published, the demo reels show the design
   const n = list.length;
 
   // the middle reel plays only while the section is on screen (and not while the full-screen player has the sound)

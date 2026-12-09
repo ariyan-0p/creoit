@@ -1,6 +1,7 @@
 /**
- * POST /api/revalidate — the CREOIT API calls this when a website brand changes, so the home page's Brands section
- * refreshes straight away. Needs the shared secret (REVALIDATE_SECRET) in the x-revalidate-secret header.
+ * POST /api/revalidate — the CREOIT API calls this when a website brand or reel changes, so the home page's Brands section or
+ * reels showcase refreshes straight away. Body: {"tag":"brands"} (the default) or {"tag":"reels"}.
+ * Needs the shared secret (REVALIDATE_SECRET) in the x-revalidate-secret header.
  */
 
 import { timingSafeEqual } from "node:crypto";
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
   if (secret.length < 16 || a.length !== b.length || !timingSafeEqual(a, b)) {
     return Response.json({ ok: false }, { status: 401 });
   }
-  revalidateTag("brands", { expire: 0 });
+  const body = (await req.json().catch(() => null)) as { tag?: string } | null;
+  revalidateTag(body?.tag === "reels" ? "reels" : "brands", { expire: 0 });
   return Response.json({ ok: true });
 }

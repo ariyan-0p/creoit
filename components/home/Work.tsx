@@ -4,11 +4,12 @@
  */
 
 import { Reels } from "./Reels";
+import type { Reel } from "@/content/reels";
 
-export function Work() {
+export function Work({ reels }: { reels?: Reel[] }) {
   return (
     <div id="work">
-      <Reels />
+      <Reels items={reels} />
     </div>
   );
 }

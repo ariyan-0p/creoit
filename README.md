@@ -43,3 +43,7 @@ The brand logos come from the CREOIT API (managed in the admin under **Website B
 - `REVALIDATE_SECRET` — the same secret as the API's `SITE_REVALIDATE_SECRET`; lets the API refresh the section immediately through `POST /api/revalidate`. The section also refreshes by itself every minute.
 
 With no published brands the section is hidden. `?webgl=off` on any page shows the no-WebGL fallbacks (hero lights, globe) for testing.
+
+## Reels on the home page
+
+The vertical films in the Selected work section come from the CREOIT API (managed in the admin under **Website Reels**): upload an MP4, choose its cover, preview, publish. They use the same `BRANDS_API_URL` and `REVALIDATE_SECRET` as the brands, so publishing refreshes the page at once. Until a reel is published the section shows its demo reels (`content/reels.ts`).
