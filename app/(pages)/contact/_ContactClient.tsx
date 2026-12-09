@@ -222,7 +222,7 @@ export default function ContactClient() {
                   <button
                     type="submit"
                     disabled={sending}
-                    data-cursor="Send"
+                   
                     className="mono group relative isolate inline-flex items-center gap-3 overflow-hidden rounded-full bg-signal px-9 py-5 text-paper transition-colors duration-500 before:absolute before:inset-0 before:-z-10 before:translate-y-[101%] before:rounded-[50%] before:bg-ink before:transition-transform before:duration-700 before:ease-[var(--ease)] hover:before:translate-y-0 hover:before:rounded-none"
                   >
                     {sending ? "Sending…" : "Send the brief"} <span aria-hidden>→</span>

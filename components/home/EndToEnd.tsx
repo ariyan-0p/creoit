@@ -477,7 +477,7 @@ export function EndToEnd() {
                       ))}
                     </ul>
                     <p className="mt-[4cqw] text-center text-[3.8cqw] leading-snug opacity-75">{s.text}</p>
-                    <a href="#pick" data-cursor="Pick" className="mono mt-[4.5cqw] flex items-center justify-center gap-[2cqw] rounded-full border border-current/40 py-[3cqw] text-[3.4cqw] transition-opacity hover:opacity-70">
+                    <a href="#pick" className="mono mt-[4.5cqw] flex items-center justify-center gap-[2cqw] rounded-full border border-current/40 py-[3cqw] text-[3.4cqw] transition-opacity hover:opacity-70">
                       <span>Start here</span> <span aria-hidden>→</span>
                     </a>
                   </div>

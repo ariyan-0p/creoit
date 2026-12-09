@@ -6,12 +6,10 @@ export function Pill({
   href,
   children,
   tone = "light",
-  cursor,
 }: {
   href: string;
   children: ReactNode;
   tone?: "light" | "dark" | "signal";
-  cursor?: string;
 }) {
   const tones = {
     light: "border-paper/60 text-paper before:bg-paper hover:text-ink",
@@ -22,7 +20,6 @@ export function Pill({
   return (
     <Link
       href={href}
-      data-cursor={cursor}
       className={`mono group relative isolate inline-flex items-center gap-3 overflow-hidden rounded-full border px-7 py-4 transition-colors duration-500 before:absolute before:inset-0 before:-z-10 before:translate-y-[101%] before:rounded-[50%] before:transition-transform before:duration-700 before:ease-[var(--ease)] hover:before:translate-y-0 hover:before:rounded-none ${tones[tone]}`}
     >
       {children}

@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { Preloader } from "./Preloader";
-import { Cursor } from "./Cursor";
 import { Nav } from "./Nav";
 import { Footer } from "./Footer";
 import { PausePaint } from "./PausePaint";
@@ -16,7 +15,6 @@ export function Shell({ children }: { children: ReactNode }) {
     <div>
       <style>{`@keyframes pl-failsafe{to{visibility:hidden}}#preloader{animation:pl-failsafe 0s 12s forwards}`}</style>
       <Preloader />
-      <Cursor />
       <PausePaint />
       <Nav />
       <main

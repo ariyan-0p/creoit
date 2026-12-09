@@ -213,7 +213,7 @@ export function Brands({ clients: realClients = [] }: { clients?: Client[] }) {
 
         <div className="mt-[clamp(2.5rem,5vw,4rem)] flex flex-wrap items-center justify-between gap-5 px-[var(--pad)]">
           <p className="max-w-[28rem] text-[1rem] leading-snug text-ink/65">Every one of them started with a conversation. Yours could be next.</p>
-          <Link href="/work" data-cursor="Work" className="mono inline-flex items-center gap-3 rounded-full bg-ink px-8 py-4 text-[0.76rem] text-paper transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-signal">
+          <Link href="/work" className="mono inline-flex items-center gap-3 rounded-full bg-ink px-8 py-4 text-[0.76rem] text-paper transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-signal">
             See the work <span aria-hidden>→</span>
           </Link>
         </div>

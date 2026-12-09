@@ -106,7 +106,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           Your brand could be <span className="serif-i text-signal">next.</span>
         </h2>
         <div data-reveal className="mt-10 flex flex-wrap gap-3">
-          <Pill href="/contact" tone="signal" cursor="Talk">
+          <Pill href="/contact" tone="signal">
             Start a project
           </Pill>
           <Pill href="/work" tone="dark">

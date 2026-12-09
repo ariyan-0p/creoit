@@ -41,7 +41,7 @@ export function WorkGrid() {
               {live ? (
                 <Link
                   href={`/work/${p.slug}`}
-                  data-cursor="View"
+                 
                   className="relative block aspect-[4/5] overflow-hidden rounded-[14px] bg-[#0d0420] text-paper sm:aspect-[16/10] md:aspect-[21/9]"
                 >
                   <MandalaFrame title={p.client} rec={p.projectName} left={p.categories.join(" · ")} right={`Bhopal · ${p.year}`} video={p.videoUrl} poster={p.posterUrl} />
@@ -49,7 +49,7 @@ export function WorkGrid() {
               ) : (
                 <Link
                   href="/contact"
-                  data-cursor="Develop"
+                 
                   className="group relative flex aspect-[4/3] flex-col justify-between overflow-hidden rounded-[14px] border border-ink/20 bg-ink p-6 text-paper transition-colors duration-700 hover:border-signal"
                 >
                   <span aria-hidden className="absolute inset-0 translate-y-full bg-signal transition-transform duration-[900ms] ease-[var(--ease)] group-hover:translate-y-0" />

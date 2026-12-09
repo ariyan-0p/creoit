@@ -30,7 +30,6 @@ export function ServicesList() {
               className={`group relative grid w-full grid-cols-[2.5rem_1fr_auto] items-center gap-x-4 px-0 py-6 text-left transition-colors duration-700 md:grid-cols-[6rem_1fr_auto] md:py-8 ${
                 isOpen ? "text-ink" : "text-ink/45 hover:text-ink"
               }`}
-              data-cursor={isOpen ? undefined : "Open"}
             >
               <span className="mono text-signal">{s.number}</span>
               <span className="display text-[clamp(2.4rem,8vw,8.5rem)] leading-[0.95]">{s.title}</span>

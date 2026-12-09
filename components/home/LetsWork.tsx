@@ -69,7 +69,7 @@ export function LetsWork() {
               Tell us the goal. We&apos;ll come back with a plan, a team and a date, and talk creative, logistics and execution straight with you.
             </p>
             <div className="lw-in mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link href="/contact" data-cursor="Talk" className="mono group inline-flex items-center gap-3 rounded-full bg-signal px-8 py-4 text-[0.78rem] transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-lilac hover:text-ink">
+              <Link href="/contact" className="mono group inline-flex items-center gap-3 rounded-full bg-signal px-8 py-4 text-[0.78rem] transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-lilac hover:text-ink">
                 Start a project <i className="lw-dot h-2 w-2 rounded-full bg-current" />
               </Link>
               <a href="mailto:team@creoit.in" className="mono u-link text-[0.74rem] text-paper/70">

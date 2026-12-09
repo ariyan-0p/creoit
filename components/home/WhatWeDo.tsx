@@ -434,11 +434,11 @@ export function WhatWeDo() {
                   </ul>
                   <p className="mono mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.7rem] text-paper/60">
                     {seen ? (
-                      <Link href={seen.href} data-cursor="View" className="u-link text-paper">
+                      <Link href={seen.href} className="u-link text-paper">
                         Seen in: {seen.label} →
                       </Link>
                     ) : (
-                      <Link href="/contact" data-cursor="Talk" className="u-link text-paper">
+                      <Link href="/contact" className="u-link text-paper">
                         Start a {s.title.toLowerCase()} project →
                       </Link>
                     )}
@@ -458,10 +458,10 @@ export function WhatWeDo() {
         <div className="mt-[clamp(1.25rem,2.2vw,2rem)] flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-[26rem] text-[1rem] leading-snug text-paper/65">Not sure which one you need? Pick the pieces you want, or just tell us the goal.</p>
           <div className="flex flex-wrap gap-3">
-            <a href="#pick" data-cursor="Pick" className="mono inline-flex items-center gap-3 rounded-full border border-paper/30 px-7 py-4 text-[0.74rem] transition-colors hover:border-paper hover:bg-paper hover:text-ink">
+            <a href="#pick" className="mono inline-flex items-center gap-3 rounded-full border border-paper/30 px-7 py-4 text-[0.74rem] transition-colors hover:border-paper hover:bg-paper hover:text-ink">
               Pick what you need <span aria-hidden>↑</span>
             </a>
-            <Link href="/contact" data-cursor="Talk" className="mono inline-flex items-center gap-3 rounded-full bg-signal px-7 py-4 text-[0.74rem] transition-[filter,transform] hover:-translate-y-0.5 hover:brightness-110">
+            <Link href="/contact" className="mono inline-flex items-center gap-3 rounded-full bg-signal px-7 py-4 text-[0.74rem] transition-[filter,transform] hover:-translate-y-0.5 hover:brightness-110">
               Start a project <span aria-hidden>→</span>
             </Link>
           </div>

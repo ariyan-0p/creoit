@@ -135,7 +135,7 @@ export function Nav() {
         ref={bar}
         className="nav-fg pointer-events-none fixed inset-x-0 top-0 z-[160] flex items-center justify-between px-[var(--pad)] pt-5"
       >
-        <Link href="/" aria-label="CREOIT — home" className="pointer-events-auto block" data-cursor="Home">
+        <Link href="/" aria-label="CREOIT — home" className="pointer-events-auto block">
           {/* two real logo files, cross-faded by the nav theme: white over dark sections, dark over light */}
           <span className="nav-logo grid">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -188,7 +188,7 @@ export function Nav() {
                 key={l.href}
                 className="border-b border-paper/10 transition-opacity duration-500 group-hover/list:opacity-30 hover:opacity-100!"
               >
-                <Link href={l.href} onClick={() => setOpen(false)} className="menu-link flex items-baseline gap-5 overflow-hidden py-[0.6vh]" data-cursor="Go">
+                <Link href={l.href} onClick={() => setOpen(false)} className="menu-link flex items-baseline gap-5 overflow-hidden py-[0.6vh]">
                   <span className="mono w-8 text-lilac">0{i + 1}</span>
                   <span className="menu-label display block text-[clamp(2.2rem,7vh,6rem)]">{l.label}</span>
                 </Link>

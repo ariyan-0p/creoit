@@ -55,7 +55,7 @@ export default function CareersPage() {
             <li key={r.id} data-reveal className="border-b border-ink/15">
               <a
                 href={apply(r.title)}
-                data-cursor="Apply"
+               
                 className="group relative -mx-[var(--pad)] grid grid-cols-[2.5rem_1fr_auto] items-center gap-x-4 overflow-hidden px-[var(--pad)] py-6 md:grid-cols-[6rem_1fr_10rem_auto] md:py-8"
               >
                 <span aria-hidden className="absolute inset-0 origin-left scale-x-0 bg-signal transition-transform duration-[800ms] ease-[var(--ease)] group-hover:scale-x-100" />

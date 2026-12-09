@@ -21,7 +21,7 @@ export function Footer() {
           <p className="mono mb-3 flex items-center gap-3 text-dim md:mb-4">
             <i className="rec" /> Next frame is yours
           </p>
-          <Link href="/contact" data-cursor="Talk" className="group block">
+          <Link href="/contact" className="group block">
             <h2 className="display text-[clamp(2.2rem,6.6vw,6.6rem)] leading-[0.95]">
               Let&apos;s make something <span className="serif-i whitespace-nowrap text-lilac">unforgettable</span>
             </h2>
@@ -31,7 +31,7 @@ export function Footer() {
         {/* one clear contact action: a plain button, no spinning badge */}
         <Link
           href="/contact"
-          data-cursor="Talk"
+         
           className="mono group inline-flex shrink-0 items-center gap-3 rounded-full bg-signal px-8 py-4 text-[0.78rem] transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-lilac hover:text-ink"
         >
           Start a project <span aria-hidden className="transition-transform duration-500 group-hover:rotate-45">↗</span>
@@ -66,7 +66,7 @@ export function Footer() {
       {/* the credit: centred on its own line at the very bottom */}
       <p className="mono absolute inset-x-0 bottom-3 text-center text-dim md:bottom-4">
         Powered by{" "}
-        <a href="https://ariyan-0p.github.io/Ariyan-portlio/" target="_blank" rel="noopener noreferrer" data-cursor="Visit" className="u-link text-paper">
+        <a href="https://ariyan-0p.github.io/Ariyan-portlio/" target="_blank" rel="noopener noreferrer" className="u-link text-paper">
           Ariyan Samal ↗
         </a>
       </p>

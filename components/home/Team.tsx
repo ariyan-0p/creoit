@@ -153,7 +153,7 @@ export function Team() {
           Different people. Different skills. <span className="serif-i text-[1.08em] text-signal">One direction.</span>
         </h2>
         <div className="tm-intro-in mt-6 flex flex-wrap items-center gap-x-8 gap-y-3">
-          <Pill href="/team" tone="signal" cursor="Meet">
+          <Pill href="/team" tone="signal">
             See our whole team
           </Pill>
           <p className="max-w-xs text-[0.92rem] leading-snug text-ink/65">Scroll to meet the people behind the work.</p>
@@ -232,11 +232,11 @@ export function Team() {
 
                     <div className="tm-k mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-7">
                       {last ? (
-                        <Pill href="/team" tone={th.pill} cursor="Meet">
+                        <Pill href="/team" tone={th.pill}>
                           See our whole team
                         </Pill>
                       ) : (
-                        <Link href="/work" data-cursor="View" className={`mono u-link ${th.text}`}>
+                        <Link href="/work" className={`mono u-link ${th.text}`}>
                           See the work →
                         </Link>
                       )}

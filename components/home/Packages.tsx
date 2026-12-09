@@ -112,7 +112,7 @@ function Slide({ p, i }: { p: Pack; i: number }) {
           </ul>
           <Link
             href="/contact"
-            data-cursor="Talk"
+           
             className={`mono mt-4 flex items-center justify-between gap-3 rounded-full px-6 py-4 text-[0.74rem] transition-[background-color,color,transform] duration-300 hover:-translate-y-0.5 ${
               mid ? "bg-paper text-ink hover:bg-lilac" : "border border-paper/30 text-paper hover:border-paper hover:bg-paper hover:text-ink"
             }`}
@@ -950,7 +950,7 @@ export function Packages() {
               <p className="mono text-[0.7rem] text-paper/70">From</p>
               <p className="display text-[clamp(3rem,7vw,5.6rem)] leading-[0.9]">{inr(metaAddon.price)}</p>
               <p className="mono mt-2 text-[0.72rem] text-paper/75">/ {metaAddon.unit}</p>
-              <Link href="/contact" data-cursor="Talk" className="mono mt-6 inline-flex items-center gap-3 rounded-full bg-paper px-7 py-4 text-[0.74rem] text-ink transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-lilac">
+              <Link href="/contact" className="mono mt-6 inline-flex items-center gap-3 rounded-full bg-paper px-7 py-4 text-[0.74rem] text-ink transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-lilac">
                 Add it to my plan <span aria-hidden>→</span>
               </Link>
             </div>
@@ -974,7 +974,7 @@ export function Packages() {
           <p className="display text-[clamp(1.4rem,2.4vw,2.2rem)] leading-[1.05]">
             Not sure which fits? <span className="serif-i text-lilac">Let&apos;s talk it through.</span>
           </p>
-          <Link href="/contact" data-cursor="Talk" className="mono inline-flex items-center gap-3 rounded-full bg-signal px-8 py-4 text-[0.76rem] text-paper transition-[filter,transform] hover:-translate-y-0.5 hover:brightness-110">
+          <Link href="/contact" className="mono inline-flex items-center gap-3 rounded-full bg-signal px-8 py-4 text-[0.76rem] text-paper transition-[filter,transform] hover:-translate-y-0.5 hover:brightness-110">
             Start the conversation <span aria-hidden>→</span>
           </Link>
         </div>

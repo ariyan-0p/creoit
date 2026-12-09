@@ -92,7 +92,7 @@ export default function AboutPage() {
           CREOIT is a team-first organization built around collaboration, creativity and shared growth.
         </p>
         <div data-reveal className="mt-10 flex flex-wrap gap-3">
-          <Pill href="/careers" tone="signal" cursor="Join">
+          <Pill href="/careers" tone="signal">
             Join the team
           </Pill>
           <Pill href="/work" tone="dark">

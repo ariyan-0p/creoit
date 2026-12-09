@@ -170,7 +170,7 @@ export function Globe() {
         </div>
         <div className="gl-in flex flex-wrap gap-3">
           {pin && (
-            <Pill href="/contact" tone="signal" cursor="Talk">
+            <Pill href="/contact" tone="signal">
               Brief us from here
             </Pill>
           )}

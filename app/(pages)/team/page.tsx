@@ -69,7 +69,7 @@ export default function TeamPage() {
           We&apos;re not looking for people to fill positions. We&apos;re looking for people who want to build something.
         </p>
         <div data-reveal className="mt-10 flex flex-wrap items-center gap-4">
-          <Pill href="/careers" tone="signal" cursor="Join">
+          <Pill href="/careers" tone="signal">
             See open roles
           </Pill>
           <Link href="/about" className="mono u-link text-paper/70">
