@@ -3,146 +3,191 @@
 /**
  * Team — "Different people. Different skills. One direction."
  *
- * An intro, then one full-screen card per team member, stacked like a deck:
- * each card sticks to the top and the next one slides over it while the old
- * card shrinks back, tilts and dims. As a card arrives its text rises in and
- * the portrait wipes open and sketches itself on.
- *
- * Until real names and photos exist (content/team.ts), each card shows the role
- * as its title and an honest "portrait developing" frame. Add a name/photo and
- * the card switches automatically.
+ * An intro, then the team as strips. The screen holds while you scroll: the first person's strip rises into place on the left, showing
+ * their photo and details. Scroll on and the next person's strip rises beside it, the one before folds down to a slim strip (photo and
+ * name), and the newest opens wide. By the end every person is on the wall. On a phone the strips are bands: they stack down the screen
+ * and the newest opens below the folded ones. Short screens and reduced motion get a plain list of cards instead.
  */
 
-import { useEffect, useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import Link from "next/link";
 import { useGSAP } from "@gsap/react";
-import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { gsap } from "@/lib/gsap";
 import { team } from "@/content/team";
 import { Pill } from "@/components/ui/Pill";
-import { Portrait } from "@/components/ui/Portrait";
 import { CodeCard } from "@/components/ui/CodeCard";
+import type { TeamMember } from "@/types";
 
 const MEMBERS = team;
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
-const THEMES = [
-  { bg: "bg-signal", text: "text-paper", nav: "dark", sub: "text-paper/80", chip: "border-paper/45 text-paper", frame: "bg-[#4a22d9] text-paper", accent: "text-ink", pill: "light" },
-  { bg: "bg-ink", text: "text-paper", nav: "dark", sub: "text-paper/65", chip: "border-paper/25 text-paper/85", frame: "bg-deep text-lilac", accent: "text-lilac", pill: "signal" },
-  { bg: "bg-paper", text: "text-ink", nav: "light", sub: "text-ink/70", chip: "border-ink/25 text-ink/80", frame: "bg-[#ece8f7] text-signal", accent: "text-signal", pill: "dark" },
-  { bg: "bg-deep", text: "text-paper", nav: "dark", sub: "text-paper/65", chip: "border-paper/25 text-paper/85", frame: "bg-[#0d0420] text-lilac", accent: "text-lilac", pill: "signal" },
-] as const;
+/** each person's colour: it tints the photo and the details */
+const TINTS = ["#6a3dff", "#2a0f73", "#4a22d9", "#140021", "#7a4dff", "#1c0a4a"];
+
+const STAGE = "(min-height: 501px) and (prefers-reduced-motion: no-preference)";
+
+/** the details of one person: role, name, quote, bio, what they do, and where to go next */
+function Details({ m, i, last, showCode }: { m: TeamMember; i: number; last: boolean; showCode?: boolean }) {
+  return (
+    <>
+      <p className="mono flex items-center gap-3 text-[0.64rem] text-paper/80">
+        <i className="rec" /> {m.role}
+        <span className="ml-auto opacity-70">
+          {String(i + 1).padStart(2, "0")} / {String(MEMBERS.length).padStart(2, "0")}
+        </span>
+      </p>
+      <h3 className="display mt-3 max-w-[12ch] text-[clamp(2.2rem,5.2vw,5.6rem)] leading-[0.94] text-paper">{m.name}</h3>
+      {m.quote && <p className="serif-i mt-3 max-w-[26ch] text-[1.2rem] leading-[1.1] text-lilac group-data-[tight=true]/ul:hidden md:text-[clamp(1.3rem,2vw,2rem)]">&ldquo;{m.quote}&rdquo;</p>}
+      <p className="mt-3 line-clamp-3 max-w-[30rem] text-[0.88rem] leading-relaxed text-paper/80 group-data-[tight=true]/ul:hidden md:line-clamp-none md:text-[1rem] max-lg:[@media(max-height:700px)]:hidden">{m.bio}</p>
+      {m.craft && (
+        <ul className="mono mt-3 flex max-w-[34rem] flex-wrap gap-1.5 group-data-[tight=true]/ul:hidden md:mt-4 md:gap-2">
+          {m.craft.map((c) => (
+            <li key={c} className="rounded-full border border-paper/35 px-3 py-1 text-[0.62rem] text-paper/90">
+              {c}
+            </li>
+          ))}
+        </ul>
+      )}
+      {m.code && showCode && <CodeCard file={m.code.file} lines={m.code.lines} accent="text-lilac" className="mt-4 hidden max-w-[24rem] border-paper/25 text-paper/90 group-data-[tight=true]/ul:!hidden [@media(min-width:1024px)_and_(min-height:820px)]:block" />}
+      <div className="mt-4 md:mt-6">
+        {last ? (
+          <Pill href="/team" tone="light">
+            See our whole team
+          </Pill>
+        ) : (
+          <Link href="/work" className="mono u-link text-paper">
+            See the work →
+          </Link>
+        )}
+      </div>
+    </>
+  );
+}
 
 export function Team() {
   const root = useRef<HTMLElement>(null);
-
-  // Every card stacks. If a card's content is too tall for its screen it first tightens (smaller portrait and name, no bio); only if
-  // it still cannot fit (a very small screen) does that card give up pinning and grow, so nothing is ever cut off.
-  // Measured from layout positions (offsetTop/Height), which ignore transforms: the arrival animation parks the text 46px low, and
-  // counting that as overflow once switched the deck off on every phone. Nor window.innerHeight, which a phone's browser bars change.
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    let t = 0;
-    const measure = () => {
-      let changed = false;
-      el.querySelectorAll<HTMLElement>(".tm-slide").forEach((slide) => {
-        const card = slide.querySelector<HTMLElement>(".tm-card");
-        const text = slide.querySelector<HTMLElement>(".tm-text");
-        if (!card || !text) return;
-        const was = `${slide.dataset.tight}${slide.dataset.grow}`;
-        const over = () => text.offsetTop + text.offsetHeight > card.clientHeight - 4;
-        slide.dataset.tight = slide.dataset.grow = "false";
-        if (over()) {
-          slide.dataset.tight = "true";
-          if (over()) slide.dataset.grow = "true";
-        }
-        if (`${slide.dataset.tight}${slide.dataset.grow}` !== was) changed = true;
-      });
-      if (changed) {
-        window.clearTimeout(t);
-        t = window.setTimeout(() => ScrollTrigger.refresh(), 120);
-      }
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    if (document.fonts) void document.fonts.ready.then(measure);
-    return () => {
-      window.clearTimeout(t);
-      ro.disconnect();
-    };
-  }, []);
+  const wrap = useRef<HTMLDivElement>(null);
+  const go = useRef<(i: number) => void>(() => {});
+  const n = MEMBERS.length;
 
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
-      // intro
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.from(".tm-intro-in", {
-          y: 46,
-          opacity: 0,
-          duration: 1.1,
-          stagger: 0.1,
-          ease: "expo.out",
-          scrollTrigger: { trigger: ".tm-intro", start: "top 75%" },
-        });
+        gsap.from(".tm-intro-in", { y: 46, opacity: 0, duration: 1.1, stagger: 0.1, ease: "expo.out", scrollTrigger: { trigger: ".tm-intro", start: "top 75%" } });
       });
 
-      // the deck: every width, motion allowed, as long as a card can fit the screen
-      // (very short screens, e.g. a phone held sideways, fall back to a normal scroll)
-      mm.add("(min-height: 501px) and (prefers-reduced-motion: no-preference)", () => {
-        const slides = gsap.utils.toArray<HTMLElement>(".tm-slide");
+      /** the strips. vertical = bands down a phone screen; otherwise strips across a desktop screen */
+      const build = (vertical: boolean) => () => {
+        const el = wrap.current;
+        const ul = el?.querySelector<HTMLElement>(".tm-ul");
+        if (!el || !ul) return;
+        const strips = gsap.utils.toArray<HTMLElement>(".tm-s", ul);
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        const total = () => (vertical ? ul.clientHeight : ul.clientWidth);
+        const folded = () => (vertical ? (window.innerHeight < 640 ? 3 : 3.5) * rem : Math.max(5.6 * rem, ul.clientWidth * 0.07));
+        const intro = { v: 0 }; // the first strip rises when the section arrives
+        const st = { p: 0 };
+        let cur = -1;
 
-        slides.forEach((slide, i) => {
-          const card = slide.querySelector<HTMLElement>(".tm-card")!;
-          const dim = slide.querySelector<HTMLElement>(".tm-dim")!;
-          const kids = gsap.utils.toArray<HTMLElement>(".tm-k", slide);
-          const frame = slide.querySelector<HTMLElement>(".tm-frame");
-          const draws = gsap.utils.toArray<SVGElement>(".pt-draw", slide);
+        strips.forEach((s) => gsap.set(s, vertical ? { width: "100%" } : { height: "100%" }));
 
-          // the card recedes as the next one covers it
-          const next = slides[i + 1];
-          if (next) {
-            gsap.to(card, {
-              scale: 0.9,
-              yPercent: -3,
-              rotationX: 5,
-              transformPerspective: 1400,
-              transformOrigin: "50% 0%",
-              ease: "none",
-              scrollTrigger: { trigger: next, start: "top bottom", end: "top top", scrub: true },
-            });
-            gsap.to(dim, {
-              opacity: 0.6,
-              ease: "none",
-              scrollTrigger: { trigger: next, start: "top bottom", end: "top top", scrub: true },
+        // the open strip must fit the room it opens into; if its details are too tall for this screen, the lesser ones give way (CSS, via data-tight)
+        const fitTight = () => {
+          ul.dataset.tight = "false";
+          const room = vertical ? ul.clientHeight - (n - 1) * folded() : ul.clientHeight;
+          const need = Math.max(...strips.map((s) => s.querySelector<HTMLElement>(".tm-ex")?.offsetHeight ?? 0));
+          ul.dataset.tight = need > room - 6 ? "true" : "false";
+        };
+
+        const apply = (p: number) => {
+          const T = total();
+          const c = folded();
+          const a = strips.map((_, i) => (i === 0 ? intro.v : clamp(p - (i - 1))));
+          const e = strips.map((_, i) => Math.max(0, 1 - Math.abs(p - i)));
+          const sumFolded = a.reduce((sum, v) => sum + v * c, 0);
+          strips.forEach((s, i) => {
+            const size = a[i] * c + e[i] * (T - sumFolded);
+            const rise = (1 - ease(a[i])) * ul.clientHeight;
+            const open = clamp((e[i] - 0.5) / 0.5);
+            gsap.set(s, { ...(vertical ? { height: size } : { width: size }), y: rise, visibility: a[i] <= 0.001 ? "hidden" : "visible" });
+            const img = s.querySelector<HTMLElement>(".tm-img");
+            if (img && !vertical) img.style.filter = `grayscale(${(1 - e[i]).toFixed(2)})`;
+            const tint = s.querySelector<HTMLElement>(".tm-tint");
+            if (tint) tint.style.opacity = String(0.35 + 0.65 * e[i]);
+            const lab = s.querySelector<HTMLElement>(".tm-col");
+            if (lab) lab.style.opacity = String(1 - clamp(e[i] * 2));
+            const ex = s.querySelector<HTMLElement>(".tm-ex");
+            if (ex) {
+              ex.style.opacity = String(open);
+              ex.style.transform = `translateY(${((1 - open) * 26).toFixed(1)}px)`;
+            }
+          });
+          const act = clamp(Math.round(p), 0, n - 1);
+          if (act !== cur) {
+            cur = act;
+            strips.forEach((s, i) => {
+              s.querySelector<HTMLElement>(".tm-ex")?.toggleAttribute("inert", i !== act);
+              const hit = s.querySelector<HTMLButtonElement>(".tm-hit");
+              if (hit) {
+                hit.style.pointerEvents = i === act ? "none" : "auto";
+                hit.tabIndex = i === act ? -1 : 0;
+              }
             });
           }
-
-          // arrival: text rises, portrait wipes open, silhouette sketches on
-          gsap.set(kids, { opacity: 0, y: 46 });
-          if (frame) gsap.set(frame, { clipPath: "inset(0% 0% 100% 0% round 28px)" });
-          gsap.set(draws, { strokeDasharray: 1, strokeDashoffset: 1 });
-
-          const tl = gsap.timeline({ paused: true });
-          tl.to(kids, { opacity: 1, y: 0, duration: 0.9, stagger: 0.09, ease: "power3.out" }, 0);
-          if (frame) tl.to(frame, { clipPath: "inset(0% 0% 0% 0% round 28px)", duration: 1.2, ease: "power3.inOut" }, 0.1);
-          tl.to(draws, { strokeDashoffset: 0, duration: 1.1, stagger: 0.08, ease: "power2.inOut" }, 0.5);
-
-          ScrollTrigger.create({
-            trigger: slide,
-            start: i === 0 ? "top 62%" : "top 72%",
-            onEnter: () => tl.play(),
-            onLeaveBack: () => tl.reverse(),
-          });
+        };
+        fitTight();
+        apply(0);
+        document.fonts?.ready.then(() => {
+          fitTight();
+          apply(st.p);
         });
-      });
+
+        const tween = gsap.to(st, {
+          p: n - 1,
+          ease: "none",
+          onUpdate: () => apply(st.p),
+          scrollTrigger: {
+            trigger: el,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.35,
+            snap: { snapTo: 1 / (n - 1), duration: { min: 0.25, max: 0.6 }, delay: 0.1, ease: "power2.inOut", inertia: false },
+            onRefresh: () => {
+              fitTight();
+              apply(st.p);
+            },
+          },
+        });
+        gsap.to(intro, { v: 1, duration: 1.2, ease: "expo.out", onUpdate: () => apply(st.p), scrollTrigger: { trigger: el, start: "top 70%", once: true } });
+
+        go.current = (i) => {
+          const s = tween.scrollTrigger;
+          if (s) window.scrollTo({ top: s.start + (clamp(i, 0, n - 1) / (n - 1)) * (s.end - s.start), behavior: "smooth" });
+        };
+        const onResize = () => {
+          fitTight();
+          apply(st.p);
+        };
+        window.addEventListener("resize", onResize);
+        return () => {
+          window.removeEventListener("resize", onResize);
+          go.current = () => {};
+        };
+      };
+
+      mm.add(`(min-width: 1024px) and ${STAGE}`, build(false));
+      mm.add(`(max-width: 1023.98px) and ${STAGE}`, build(true));
     },
     { scope: root }
   );
 
   return (
     <section ref={root} id="team" aria-labelledby="team-title" className="relative z-10">
+      <style>{`.tm-stage,.tm-list-wrap{display:none}@media ${STAGE}{.tm-stage{display:block}}@media not all and ${STAGE}{.tm-list-wrap{display:block}}`}</style>
+
       {/* intro */}
       <div data-nav="light" className="tm-intro bg-paper px-[var(--pad)] pb-[clamp(2.25rem,4.5vw,3.75rem)] pt-[clamp(4rem,6.5vw,5.75rem)] text-ink">
         <p className="mono tm-intro-in mb-5 flex items-center justify-between text-ink/55">
@@ -160,104 +205,50 @@ export function Team() {
         </div>
       </div>
 
-      {/* the deck */}
-      <div className="lg:bg-ink lg:pb-[3svh]">
-        {MEMBERS.map((m, i) => {
-          const th = THEMES[i % THEMES.length];
-          const hasName = m.name !== "Team Member";
-          const last = i === MEMBERS.length - 1;
-          return (
-            <div
-              key={m.id}
-              className="tm-slide group/slide sticky top-0 h-[100svh] data-[grow=true]:static! data-[grow=true]:h-auto! lg:top-[3svh] lg:mb-[3svh] lg:h-[86svh] [@media(max-height:500px)]:static! [@media(max-height:500px)]:h-auto!"
-              style={{ zIndex: i + 1 }}
-            >
-              <article
-                data-nav={th.nav}
-                aria-label={`${hasName ? m.name : m.role}, ${m.role}`}
-                className={`tm-card relative flex h-full group-data-[grow=true]/slide:h-auto group-data-[grow=true]/slide:min-h-[86svh] flex-col justify-between overflow-hidden rounded-t-[1.75rem] px-[var(--pad)] pb-6 pt-[5.25rem] md:pb-[clamp(4.5rem,7vw,5.75rem)] md:pt-[clamp(5.5rem,8vw,7rem)] lg:rounded-[1.75rem] lg:pb-[clamp(2.5rem,4vw,3.5rem)] lg:pt-[clamp(4.5rem,6vw,5.5rem)] [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:min-h-[100svh] ${th.bg} ${th.text}`}
-              >
-                <div aria-hidden className="tm-dim pointer-events-none absolute inset-0 z-20 bg-ink opacity-0" />
+      {/* the strips: held on screen while you scroll */}
+      <div ref={wrap} data-nav="dark" className="tm-stage relative bg-ink" style={{ ["--n" as string]: n - 1 } as CSSProperties}>
+        <div className="h-[calc(100svh+var(--n)*58svh)] max-lg:h-[calc(100svh+var(--n)*40svh)]">
+          <div className="sticky top-0 h-svh overflow-hidden max-lg:pb-2 max-lg:pt-[4.6rem]">
+            <ul className="tm-ul group/ul relative flex h-full overflow-hidden max-lg:flex-col max-lg:rounded-[1.4rem]" data-tight="false" aria-label="The team">
+              {MEMBERS.map((m, i) => (
+                <li key={m.id} className="tm-s relative min-h-0 min-w-0 shrink-0 overflow-hidden" style={{ background: TINTS[i % TINTS.length], zIndex: i + 1 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={m.photo} alt={m.name} loading="eager" decoding="async" draggable={false} className="tm-img absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
+                  <div aria-hidden className="tm-tint absolute inset-0" style={{ background: `linear-gradient(180deg, ${TINTS[i % TINTS.length]}33 0%, ${TINTS[i % TINTS.length]}cc 78%, ${TINTS[i % TINTS.length]} 100%)` }} />
 
-                {/* a dot indicator showing which of the four you're on (stacked layouts) */}
-                <div aria-hidden className="absolute right-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-2 lg:hidden">
-                  {MEMBERS.map((_, k) => (
-                    <i key={k} className={`block w-1.5 rounded-full bg-current ${k === i ? "h-5" : "h-1.5 opacity-30"}`} />
-                  ))}
-                </div>
-
-                <div className={`mono tm-k flex items-center justify-between ${th.sub}`}>
-                  <span>{hasName ? m.role : `Team member 0${i + 1}`}</span>
-                  <span>
-                    0{i + 1} / 0{MEMBERS.length}
-                  </span>
-                </div>
-
-                <div className="flex min-h-0 flex-1 flex-col gap-4 pt-4 group-data-[grow=true]/slide:flex-none group-data-[grow=true]/slide:gap-5 lg:grid lg:flex-none lg:grid-cols-[minmax(0,44rem)_auto] lg:items-end lg:justify-center lg:gap-x-[clamp(3rem,6vw,7rem)] lg:pt-0">
-                  <div className="tm-text">
-                    <h3 className="tm-k display max-w-[12ch] text-[clamp(2rem,9.4vw,3.2rem)] leading-[0.95] group-data-[tight=true]/slide:max-md:text-[1.8rem] md:text-[clamp(2.4rem,5.2vw,5.4rem)]">
-                      {hasName ? m.name : m.role}
-                    </h3>
-                    {m.quote && (
-                      <p className={`tm-k serif-i mt-3 max-w-[26ch] text-[1.2rem] leading-[1.1] md:mt-5 md:text-[clamp(1.4rem,2.6vw,2.5rem)] ${th.accent}`}>
-                        &ldquo;{m.quote}&rdquo;
-                      </p>
-                    )}
-                    {/* on short phones the bio steps aside so the card still fits one screen */}
-                    <p
-                      className={`tm-k mt-3 line-clamp-2 max-w-md text-[0.88rem] leading-relaxed max-md:[@media(max-height:700px)]:hidden group-data-[grow=true]/slide:line-clamp-none group-data-[grow=true]/slide:max-md:[@media(max-height:700px)]:block group-data-[tight=true]/slide:max-md:hidden! md:mt-5 md:line-clamp-none md:text-[1rem] ${th.sub}`}
-                    >
-                      {m.bio}
-                    </p>
-
-                    {m.craft && (
-                      <ul className="mono mt-3 flex max-w-xl flex-wrap gap-1.5 md:mt-5 md:gap-2">
-                        {m.craft.map((c) => (
-                          <li key={c} className={`tm-k rounded-full border px-3 py-1 md:py-1.5 ${th.chip}`}>
-                            {c}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    {/* a developer's card gets a code window; it steps aside on small or short screens so the card still fits */}
-                    {m.code && (
-                      <CodeCard
-                        file={m.code.file}
-                        lines={m.code.lines}
-                        accent={th.accent}
-                        className={`tm-k mt-4 max-w-md max-md:hidden md:mt-6 [@media(max-height:820px)]:hidden ${th.chip}`}
-                      />
-                    )}
-
-                    <div className="tm-k mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-7">
-                      {last ? (
-                        <Pill href="/team" tone={th.pill}>
-                          See our whole team
-                        </Pill>
-                      ) : (
-                        <Link href="/work" className={`mono u-link ${th.text}`}>
-                          See the work →
-                        </Link>
-                      )}
-                    </div>
+                  {/* folded: the number and the name, standing up on a desktop strip, along a phone band */}
+                  <div aria-hidden className="tm-col pointer-events-none absolute inset-0 flex items-end justify-between p-4 text-paper max-lg:items-center max-lg:px-4 max-lg:py-0 lg:flex-col lg:items-start lg:justify-between">
+                    <span className="mono text-[0.62rem] opacity-80">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="display text-[1.15rem] leading-none max-lg:ml-3 max-lg:mr-auto max-lg:text-[1.25rem] lg:[rotate:180deg] lg:[writing-mode:vertical-rl]">{m.name}</span>
                   </div>
 
-                  {/* stacked (phones, iPad portrait): the portrait takes all the free height above the text. side by side from lg, and big */}
-                  <div className="relative order-first min-h-[26svh] flex-1 group-data-[tight=true]/slide:min-h-[15svh] lg:order-none lg:min-h-0 lg:flex-none [@media(max-height:500px)]:h-[78svh]">
-                    <div className="absolute inset-0 lg:static">
-                      <Portrait
-                        photo={m.photo}
-                        label={hasName ? m.name : m.role}
-                        className={`tm-frame h-full w-full rounded-[1.5rem] lg:aspect-[4/5] lg:h-auto lg:w-[min(36vw,34rem)] lg:max-h-[62svh] lg:rounded-[1.75rem] ${th.frame}`}
-                      />
-                    </div>
+                  {/* open: all the details, over the photo */}
+                  <div className="tm-ex absolute bottom-0 left-0 z-30 w-full p-5 opacity-0 md:p-8 lg:w-[min(38rem,calc(100vw-var(--pad)*2-30rem))] lg:p-10">
+                    <Details m={m} i={i} last={i === n - 1} showCode />
                   </div>
-                </div>
-              </article>
-            </div>
-          );
-        })}
+
+                  <button type="button" onClick={() => go.current(i)} aria-label={`Show ${m.name}, ${m.role}`} className="tm-hit absolute inset-0 z-20 cursor-pointer" />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* short screens and reduced motion: the same people as a plain list */}
+      <div data-nav="dark" className="tm-list-wrap bg-ink px-[var(--pad)] py-6">
+        <ul className="grid gap-4 md:grid-cols-2" aria-label="The team">
+          {MEMBERS.map((m, i) => (
+            <li key={m.id} className="relative flex min-h-[28rem] flex-col justify-end overflow-hidden rounded-[1.6rem] p-6" style={{ background: TINTS[i % TINTS.length] }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={m.photo} alt={m.name} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
+              <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${TINTS[i % TINTS.length]}33 0%, ${TINTS[i % TINTS.length]}cc 70%, ${TINTS[i % TINTS.length]} 100%)` }} />
+              <div className="relative">
+                <Details m={m} i={i} last={i === n - 1} />
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
