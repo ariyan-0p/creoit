@@ -3,7 +3,6 @@ import { ServicePicker } from "@/components/home/ServicePicker";
 import { Packages } from "@/components/home/Packages";
 import { EndToEnd } from "@/components/home/EndToEnd";
 import { Brands } from "@/components/home/Brands";
-import { WhatWeDo } from "@/components/home/WhatWeDo";
 import { Team } from "@/components/home/Team";
 import { Work } from "@/components/home/Work";
 import { Globe } from "@/components/home/Globe";
@@ -22,7 +21,6 @@ export default async function HomePage() {
       <Packages />
       <EndToEnd />
       <Brands clients={brands} />
-      <WhatWeDo />
       <Team />
       <Work />
       <Globe />
