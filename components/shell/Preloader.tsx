@@ -155,8 +155,10 @@ export function Preloader() {
     }
 
     // the CSS sequence has been running since the first paint; the exit starts when it ends
+    // how far into that CSS sequence we are, read from the animation itself (every browser agrees on that); paint timing is only the fallback
+    const running = el.querySelector<HTMLElement>(".pl-cover")?.getAnimations?.()[0]?.currentTime;
     const paint = performance.getEntriesByName("first-contentful-paint")[0] ?? performance.getEntriesByName("first-paint")[0];
-    const sincePaint = Math.max(0, (performance.now() - (paint?.startTime ?? 0)) / 1000);
+    const sincePaint = Math.max(0, running != null ? Number(running) / 1000 : (performance.now() - (paint?.startTime ?? 0)) / 1000);
     const wait = Math.max(0, EXIT_AT - sincePaint);
     const seek = process.env.NODE_ENV !== "production" && new URLSearchParams(window.location.search).has("plseek");
 
@@ -257,7 +259,7 @@ export function Preloader() {
 
       <div ref={sheet} className="absolute inset-0 grid place-items-center bg-paper px-[var(--pad)] text-ink">
         {/* the real logo: script + it, with the two dots drawn here so they can be round */}
-        <div className="relative" style={{ width: "min(80vw, 60rem)", aspectRatio: "1762 / 542" }}>
+        <div className="relative w-[min(92vw,60rem)] md:w-[min(80vw,60rem)]" style={{ aspectRatio: "1762 / 542" }}>
           {/* the word shows as a cover slides away to the right: a wipe from left to right */}
           <div className="absolute inset-0 overflow-hidden">
             <div className="absolute inset-0">
@@ -279,7 +281,7 @@ export function Preloader() {
               /* each slot is the FULL badge, so sliding ±100% moves the neighbour completely out of view */
               <div key={ic.alt} className={`pl-icon pl-ic-${j} absolute inset-0 grid place-items-center`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={ic.src} alt="" className="h-[50%] w-[50%] object-contain" style={{ filter: "brightness(0) invert(1)" }} />
+                <img src={ic.src} alt="" className="h-[50%] w-[50%] object-contain max-md:h-[64%] max-md:w-[64%]" style={{ filter: "brightness(0) invert(1)" }} />
               </div>
             ))}
           </div>
