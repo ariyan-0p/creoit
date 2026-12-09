@@ -77,10 +77,6 @@ export function Brands({ clients: realClients = [] }: { clients?: Client[] }) {
             Brands that chose to be <span className="serif-i text-signal">remembered.</span>
           </h2>
         </div>
-        <p className="mono pb-1 text-[0.7rem] text-ink/55">
-          <span className="display mr-2 text-[clamp(1.8rem,3vw,2.8rem)] leading-none text-ink">{String(list.length).padStart(2, "0")}</span>
-          brands, and counting
-        </p>
       </div>
 
       <div className="br-wall relative mt-[clamp(1.75rem,3.5vw,3rem)] space-y-[clamp(1.25rem,2.4vw,2.2rem)] [@media(hover:hover)]:[mask-image:linear-gradient(90deg,transparent,#000_7%,#000_93%,transparent)]" aria-label="Our brands">
