@@ -961,17 +961,17 @@ export function Packages() {
         </div>
 
         {/* the fine print */}
-        <div className="mt-[clamp(3rem,6vw,5rem)] grid gap-4 border-t border-paper/12 pt-8 md:grid-cols-3 md:gap-8">
+        <div className="mt-[clamp(3rem,6vw,5rem)] grid gap-4 border-t border-paper/12 pt-8 max-md:mt-20 max-md:gap-8 max-md:pt-12 md:grid-cols-3 md:gap-8">
           {terms.map((t, i) => (
-            <p key={i} className="text-[0.8rem] leading-relaxed text-paper/50">
+            <p key={i} className="text-[0.8rem] leading-relaxed text-paper/50 max-md:text-[0.76rem] max-md:leading-[1.8] max-md:text-paper/45">
               <span className="mono mr-2 text-lilac">0{i + 1}</span>
               {t}
             </p>
           ))}
         </div>
 
-        <div className="mt-[clamp(3rem,6vw,5rem)] flex flex-wrap items-center justify-between gap-5">
-          <p className="display text-[clamp(1.4rem,2.4vw,2.2rem)] leading-[1.05]">
+        <div className="mt-[clamp(3rem,6vw,5rem)] flex flex-wrap items-center justify-between gap-5 max-md:mt-24 max-md:gap-9">
+          <p className="display text-[clamp(1.4rem,2.4vw,2.2rem)] leading-[1.05] max-md:text-[1.35rem] max-md:leading-[1.15]">
             Not sure which fits? <span className="serif-i text-lilac">Let&apos;s talk it through.</span>
           </p>
           <Link href="/contact" className="mono inline-flex items-center gap-3 rounded-full bg-signal px-8 py-4 text-[0.76rem] text-paper transition-[filter,transform] hover:-translate-y-0.5 hover:brightness-110">
