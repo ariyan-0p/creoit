@@ -870,10 +870,7 @@ export function Packages() {
           <h2 id="pg-title" className="display mt-5 text-[clamp(2rem,4.8vw,4.6rem)] leading-[0.98] max-md:mt-8">
             Three ways to keep <span className="serif-i text-lilac">showing up.</span>
           </h2>
-          <p className="mt-5 max-w-[34rem] text-[1.02rem] leading-snug text-paper/65 max-md:mt-6 max-md:text-[0.98rem] max-md:text-paper/55">
-            <span className="max-md:hidden">Content, creative and digital marketing on a monthly retainer. Pick the rhythm that fits your brand; every package comes with reporting, meetings and complimentary Google SEO.</span>
-            <span className="md:hidden">Pick the rhythm that fits your brand.</span>
-          </p>
+          <p className="mt-5 max-w-[34rem] text-[1.02rem] leading-snug text-paper/65 max-md:mt-5 max-md:text-[0.9rem] max-md:leading-[1.65] max-md:text-paper/55">Content, creative and digital marketing on a monthly retainer. Pick the rhythm that fits your brand; every package comes with reporting, meetings and complimentary Google SEO.</p>
         </div>
 
         {/* desktop: the presentation (pinned, slides across one package at a time) */}
@@ -927,7 +924,7 @@ export function Packages() {
           ))}
         </ul>
 
-        <p className="mono mx-auto mt-[clamp(2rem,4vw,3.5rem)] max-w-[44rem] text-center text-[0.68rem] leading-relaxed text-paper/55">
+        <p className="mono mx-auto mt-[clamp(2rem,4vw,3.5rem)] max-w-[44rem] text-center text-[0.68rem] leading-relaxed text-paper/55 max-md:[@media(min-height:820px)]:-mt-9">
           Paid advertising is not included in any package. Meta ads management / lead generation is an add-on from {inr(metaAddon.price)} / month, kept separate from every retainer. Google ads and other paid platforms are billed separately, and media spend is excluded.
         </p>
 
