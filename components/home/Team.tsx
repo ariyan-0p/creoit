@@ -12,7 +12,7 @@
 import { useRef, type CSSProperties } from "react";
 import Link from "next/link";
 import { useGSAP } from "@gsap/react";
-import { gsap } from "@/lib/gsap";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { team } from "@/content/team";
 import { Pill } from "@/components/ui/Pill";
 import { CodeCard } from "@/components/ui/CodeCard";
@@ -90,7 +90,6 @@ export function Team() {
         const folded = () => (vertical ? (window.innerHeight < 640 ? 3 : 3.5) * rem : Math.max(5.6 * rem, ul.clientWidth * 0.07));
         const intro = { v: 0 }; // the first strip rises when the section arrives
         const st = { p: 0 };
-        let cur = -1;
 
         strips.forEach((s) => gsap.set(s, vertical ? { width: "100%" } : { height: "100%" }));
 
@@ -111,7 +110,6 @@ export function Team() {
           strips.forEach((s, i) => {
             const size = a[i] * c + e[i] * (T - sumFolded);
             const rise = (1 - ease(a[i])) * ul.clientHeight;
-            const open = clamp((e[i] - 0.5) / 0.5);
             gsap.set(s, { ...(vertical ? { height: size } : { width: size }), y: rise, visibility: a[i] <= 0.001 ? "hidden" : "visible" });
             const img = s.querySelector<HTMLElement>(".tm-img");
             if (img && !vertical) img.style.filter = `grayscale(${(1 - e[i]).toFixed(2)})`;
@@ -119,25 +117,33 @@ export function Team() {
             if (tint) tint.style.opacity = String(0.35 + 0.65 * e[i]);
             const lab = s.querySelector<HTMLElement>(".tm-col");
             if (lab) lab.style.opacity = String(1 - clamp(e[i] * 2));
+          });
+        };
+
+        // WHICH person is open is decided by where the scroll rests; the details are shown by time, never by scroll position, so they are
+        // always fully readable once a person is the current one, however fast the scrolling was
+        let shown = -1;
+        const show = (idx: number, instant = false) => {
+          if (idx === shown) return;
+          shown = idx;
+          strips.forEach((s, i) => {
             const ex = s.querySelector<HTMLElement>(".tm-ex");
             if (ex) {
-              ex.style.opacity = String(open);
-              ex.style.transform = `translateY(${((1 - open) * 26).toFixed(1)}px)`;
+              gsap.to(ex, { opacity: i === idx ? 1 : 0, y: i === idx ? 0 : 18, duration: instant ? 0 : i === idx ? 0.4 : 0.15, delay: i === idx && !instant ? 0.22 : 0, ease: "power2.out", overwrite: true });
+              ex.toggleAttribute("inert", i !== idx);
+            }
+            const hit = s.querySelector<HTMLButtonElement>(".tm-hit");
+            if (hit) {
+              hit.style.pointerEvents = i === idx ? "none" : "auto";
+              hit.tabIndex = i === idx ? -1 : 0;
             }
           });
-          const act = clamp(Math.round(p), 0, n - 1);
-          if (act !== cur) {
-            cur = act;
-            strips.forEach((s, i) => {
-              s.querySelector<HTMLElement>(".tm-ex")?.toggleAttribute("inert", i !== act);
-              const hit = s.querySelector<HTMLButtonElement>(".tm-hit");
-              if (hit) {
-                hit.style.pointerEvents = i === act ? "none" : "auto";
-                hit.tabIndex = i === act ? -1 : 0;
-              }
-            });
-          }
         };
+        const goTo = (idx: number) => {
+          gsap.to(st, { p: idx, duration: 0.8, ease: "power3.inOut", overwrite: true, onUpdate: () => apply(st.p) });
+          show(idx);
+        };
+
         fitTight();
         apply(0);
         document.fonts?.ready.then(() => {
@@ -145,28 +151,36 @@ export function Team() {
           apply(st.p);
         });
 
-        const tween = gsap.to(st, {
-          p: n - 1,
-          ease: "none",
-          onUpdate: () => apply(st.p),
-          scrollTrigger: {
-            trigger: el,
-            start: "top top",
-            end: "bottom bottom",
-            scrub: 0.35,
-            snap: { snapTo: 1 / (n - 1), duration: { min: 0.25, max: 0.6 }, delay: 0.1, ease: "power2.inOut", inertia: false },
-            onRefresh: () => {
-              fitTight();
-              apply(st.p);
-            },
+        let target = 0;
+        const trigger = ScrollTrigger.create({
+          trigger: el,
+          start: "top top",
+          end: "bottom bottom",
+          snap: { snapTo: 1 / (n - 1), duration: { min: 0.25, max: 0.6 }, delay: 0.1, ease: "power2.inOut", inertia: false },
+          onUpdate: (self) => {
+            const idx = clamp(Math.round(self.progress * (n - 1)), 0, n - 1);
+            if (idx !== target) {
+              target = idx;
+              goTo(idx);
+            }
+          },
+          onRefresh: () => {
+            fitTight();
+            apply(st.p);
           },
         });
-        gsap.to(intro, { v: 1, duration: 1.2, ease: "expo.out", onUpdate: () => apply(st.p), scrollTrigger: { trigger: el, start: "top 70%", once: true } });
+        show(0, true);
+        gsap.set(strips[0].querySelector(".tm-ex"), { opacity: 0 });
+        gsap.to(intro, {
+          v: 1,
+          duration: 1.2,
+          ease: "expo.out",
+          onUpdate: () => apply(st.p),
+          onStart: () => gsap.to(strips[0].querySelector(".tm-ex"), { opacity: 1, y: 0, duration: 0.5, delay: 0.6, overwrite: true }),
+          scrollTrigger: { trigger: el, start: "top 70%", once: true },
+        });
 
-        go.current = (i) => {
-          const s = tween.scrollTrigger;
-          if (s) window.scrollTo({ top: s.start + (clamp(i, 0, n - 1) / (n - 1)) * (s.end - s.start), behavior: "smooth" });
-        };
+        go.current = (i) => window.scrollTo({ top: trigger.start + (clamp(i, 0, n - 1) / (n - 1)) * (trigger.end - trigger.start), behavior: "smooth" });
         const onResize = () => {
           fitTight();
           apply(st.p);
@@ -174,6 +188,7 @@ export function Team() {
         window.addEventListener("resize", onResize);
         return () => {
           window.removeEventListener("resize", onResize);
+          trigger.kill();
           go.current = () => {};
         };
       };
@@ -214,7 +229,7 @@ export function Team() {
                 <li key={m.id} className="tm-s relative min-h-0 min-w-0 shrink-0 overflow-hidden" style={{ background: TINTS[i % TINTS.length], zIndex: i + 1 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={m.photo} alt={m.name} loading="eager" decoding="async" draggable={false} className="tm-img absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
-                  <div aria-hidden className="tm-tint absolute inset-0" style={{ background: `linear-gradient(180deg, ${TINTS[i % TINTS.length]}33 0%, ${TINTS[i % TINTS.length]}cc 78%, ${TINTS[i % TINTS.length]} 100%)` }} />
+                  <div aria-hidden className="tm-tint absolute inset-0" style={{ background: `linear-gradient(180deg, ${TINTS[i % TINTS.length]}26 0%, ${TINTS[i % TINTS.length]}d9 62%, ${TINTS[i % TINTS.length]} 100%)` }} />
 
                   {/* folded: the number and the name, standing up on a desktop strip, along a phone band */}
                   <div aria-hidden className="tm-col pointer-events-none absolute inset-0 flex items-end justify-between p-4 text-paper max-lg:items-center max-lg:px-4 max-lg:py-0 lg:flex-col lg:items-start lg:justify-between">
@@ -223,7 +238,7 @@ export function Team() {
                   </div>
 
                   {/* open: all the details, over the photo */}
-                  <div className="tm-ex absolute bottom-0 left-0 z-30 w-full p-5 opacity-0 md:p-8 lg:w-[min(38rem,calc(100vw-var(--pad)*2-30rem))] lg:p-10">
+                  <div className="tm-ex absolute bottom-0 left-0 z-30 w-full p-5 opacity-0 [text-shadow:0_1px_16px_rgba(10,0,30,0.55)] md:p-8 lg:w-[min(38rem,calc(100vw-var(--pad)*2-30rem))] lg:p-10">
                     <Details m={m} i={i} last={i === n - 1} showCode />
                   </div>
 
