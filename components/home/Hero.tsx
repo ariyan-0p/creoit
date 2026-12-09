@@ -7,7 +7,7 @@
  * its own) brings them into focus; "remember." is always crisp. Then the call to action. The page slides over this hero (sticky).
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { gsap } from "@/lib/gsap";
 import { bindPointer, pointer } from "@/lib/pointer";
@@ -15,6 +15,22 @@ import { onReady } from "@/lib/ready";
 
 // the floating light discs behind the headline (WebGL, loaded after the page is interactive)
 const Bokeh = dynamic(() => import("./Bokeh").then((m) => m.Bokeh), { ssr: false });
+
+/** renders its children only once the preloader has finished, so the WebGL lights are not starting up behind it while the page loads */
+function AfterReady({ children }: { children: ReactNode }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let t = 0;
+    const off = onReady(() => {
+      t = window.setTimeout(() => setOn(true), 700); // a moment after the reveal, so starting WebGL does not land on the same frame
+    });
+    return () => {
+      off();
+      window.clearTimeout(t);
+    };
+  }, []);
+  return on ? <div className="hero-fade absolute inset-0">{children}</div> : null;
+}
 
 const LINES = ["We create", "what people"] as const;
 
@@ -157,7 +173,9 @@ export function Hero() {
                 "radial-gradient(60% 55% at 78% 88%, rgba(106,61,255,0.42) 0%, rgba(106,61,255,0) 70%), radial-gradient(50% 50% at 14% 14%, rgba(20,0,33,0.9) 0%, rgba(20,0,33,0) 100%)",
             }}
           />
-          <Bokeh className="absolute inset-0" />
+          <AfterReady>
+            <Bokeh className="absolute inset-0" />
+          </AfterReady>
         </div>
 
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-[var(--pad-in)] pb-[calc(24svh+1.5rem)] pt-[6rem] lg:gap-10 lg:pb-[calc(30svh+2rem)] lg:pt-[6.5rem]">

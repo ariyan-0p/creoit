@@ -13,6 +13,12 @@
  *
  * Plays on every full page load (client-side navigation keeps the shell
  * mounted, so it doesn't replay). Reduced motion: a quick fade instead.
+ *
+ * Built to stay smooth on a phone while the page is still starting up behind it. Everything up to the exit (the write-on, the dot, the
+ * flipping icons) is plain CSS animation of transforms and opacity, which runs on the graphics chip from the very first paint, so the page
+ * hydrating and setting itself up cannot make it stutter. The exit (the flood, then the reveal) is driven by GSAP and starts when that CSS
+ * sequence ends, by which time the page is quiet again. The flood is a circle that scales (no repaint); on a phone the reveal is a fade, on a
+ * desktop it is the iris mask.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -33,12 +39,76 @@ const SCRIPT_W = (1277 / 1762) * 100;
 /** the art has a 38px gap between the o and the i; the "it" slides left so they join */
 const JOIN = (40 / 1762) * 100;
 
+/* ── the CSS sequence (seconds from the first paint) ───────────────────────────────────────────── */
+const FLIPS = 7;
+const FLIP = 0.2;
+const FIRST = 1.5; // the first flip
+const SETTLE = FIRST + FLIPS * FLIP + 0.1; // 3.0: the icons fade and the ticker becomes the dot
+const SEQ = SETTLE + 0.75; // 3.75: the CSS part is over
+/** where the exit starts, measured from the first paint: the dot breathes in */
+const EXIT_AT = SETTLE + 0.72;
+
+const EASE_IN = "cubic-bezier(.55,.085,.68,.53)";
+const EASE_OUT = "cubic-bezier(.25,.46,.45,.94)";
+
+/** the keyframes of one icon's slot: it starts parked above (or showing, for the first), slides out down on its turn and in from above on its turn */
+function iconCss(j: number) {
+  type Stop = { t: number; y: number; ease?: string; o?: number };
+  const total = SETTLE + 0.2;
+  const events: { start: number; end: number; from: number; to: number; ease: string }[] = [];
+  for (let k = 0; k < FLIPS; k++) {
+    const at = FIRST + k * FLIP;
+    if (k % ICONS.length === j) events.push({ start: at, end: at + FLIP * 0.8, from: 0, to: 100, ease: EASE_IN });
+    if ((k + 1) % ICONS.length === j) events.push({ start: at + FLIP * 0.2, end: at + FLIP, from: -100, to: 0, ease: EASE_OUT });
+  }
+  events.sort((a, b) => a.start - b.start);
+  let y = j === 0 ? 0 : -100;
+  const stops: Stop[] = [{ t: 0, y }];
+  for (const e of events) {
+    if (y !== e.from) {
+      stops.push({ t: e.start - 0.002, y });
+      stops.push({ t: e.start - 0.001, y: e.from });
+    }
+    stops.push({ t: e.start, y: e.from, ease: e.ease });
+    stops.push({ t: e.end, y: e.to });
+    y = e.to;
+  }
+  stops.push({ t: SETTLE, y, o: 1 }, { t: total, y, o: 0 });
+  const frames = stops
+    .map((s) => `${((s.t / total) * 100).toFixed(3)}%{transform:translateY(${s.y}%);opacity:${s.o ?? 1};${s.ease ? `animation-timing-function:${s.ease};` : ""}}`)
+    .join("");
+  return `@keyframes pl-ic-${j}{${frames}}.pl-ic-${j}{animation:pl-ic-${j} ${total}s linear both}`;
+}
+
+const pct = (t: number) => `${((t / SEQ) * 100).toFixed(3)}%`;
+const CSS = `
+  .pl-cover{position:absolute;inset:-14% -1%;background:#fff;will-change:transform;animation:pl-wipe 1.6s cubic-bezier(.45,0,.55,1) .15s both}
+  @keyframes pl-wipe{to{transform:translateX(101%)}}
+  .pl-stop{animation:pl-stop .6s cubic-bezier(.34,1.56,.64,1) 1.45s both;will-change:transform}
+  @keyframes pl-stop{from{transform:scale(0)}to{transform:scale(1)}}
+  .pl-tile{animation:pl-tile ${SEQ}s linear both;will-change:transform}
+  @keyframes pl-tile{
+    0%,${pct(1.2)}{transform:translateY(-25%) scale(0);opacity:0}
+    ${pct(1.5)}{transform:translateY(-25%) scale(1.12);opacity:1;animation-timing-function:ease-in-out}
+    ${pct(1.8)},${pct(SETTLE + 0.05)}{transform:translateY(-25%) scale(1);opacity:1}
+    ${pct(SETTLE + 0.26)}{transform:translateY(-10%) scale(.38)}
+    ${pct(SETTLE + 0.45)}{transform:translateY(0) scale(.52)}
+    ${pct(SETTLE + 0.6)}{transform:translateY(0) scale(.45)}
+    100%{transform:translateY(0) scale(.47);opacity:1}
+  }
+  ${ICONS.map((_, j) => iconCss(j)).join("")}
+  @media (prefers-reduced-motion: reduce){
+    .pl-cover,.pl-icon{display:none}
+    .pl-stop{animation:none;transform:scale(1)}
+    .pl-tile{animation:none;transform:scale(.47);opacity:1}
+  }
+`;
+
 export function Preloader() {
   const root = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const curtain = useRef<HTMLDivElement>(null);
   const tile = useRef<HTMLDivElement>(null);
-  const stop = useRef<HTMLDivElement>(null);
   const [gone, setGone] = useState(false);
   const lenis = useLenis();
 
@@ -47,6 +117,7 @@ export function Preloader() {
     if (!el) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const handheld = window.matchMedia("(hover: none) and (pointer: coarse)").matches || window.innerWidth < 700;
     document.documentElement.style.overflow = "hidden";
     lenis?.stop();
 
@@ -65,85 +136,54 @@ export function Preloader() {
       };
     }
 
+    // the CSS sequence has been running since the first paint; the exit starts when it ends
+    const paint = performance.getEntriesByName("first-contentful-paint")[0] ?? performance.getEntriesByName("first-paint")[0];
+    const sincePaint = Math.max(0, (performance.now() - (paint?.startTime ?? 0)) / 1000);
+    const wait = Math.max(0, EXIT_AT - sincePaint);
+    const seek = process.env.NODE_ENV !== "production" && new URLSearchParams(window.location.search).has("plseek");
+
     const ctx = gsap.context(() => {
-      const icons = gsap.utils.toArray<HTMLElement>(".pl-icon");
-      gsap.set(icons, { yPercent: -100 });
-      gsap.set(icons[0], { yPercent: 0 });
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" }, onComplete: finish, paused: true });
+      if (seek) (window as unknown as { __plTl?: gsap.core.Timeline }).__plTl = tl; // dev-only: ?plseek holds the exit so it can be stepped through
 
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" }, onComplete: finish });
-      if (process.env.NODE_ENV !== "production" && new URLSearchParams(window.location.search).has("plseek")) {
-        // dev-only: ?plseek pauses the timeline so the transition can be stepped through
-        tl.pause();
-        (window as unknown as { __plTl?: gsap.core.Timeline }).__plTl = tl;
-      }
-
-      // 1) the whole word writes itself on, left to right (the full stop pops in as it lands)
-      tl.to(".pl-logo", { clipPath: "inset(-12% 0% -12% 0%)", duration: 1.6, ease: "power2.inOut" }, 0.15).fromTo(
-        stop.current,
-        { scale: 0 },
-        { scale: 1, duration: 0.6, ease: "back.out(2.4)" },
-        1.45
-      );
-
-      // round ticker pops in as the i's dot, flips fast through the icons
-      tl.fromTo(tile.current, { scale: 0, opacity: 0, yPercent: -25 }, { scale: 1, opacity: 1, yPercent: -25, duration: 0.6, ease: "back.out(2)" }, 1.2);
-      const FLIP = 0.2;
-      const flips = 7;
-      for (let k = 0; k < flips; k++) {
-        const cur = icons[k % icons.length];
-        const next = icons[(k + 1) % icons.length];
-        const at = 1.5 + k * FLIP;
-        tl.to(cur, { yPercent: 100, duration: FLIP * 0.8, ease: "power2.in" }, at).fromTo(
-          next,
-          { yPercent: -100 },
-          { yPercent: 0, duration: FLIP * 0.8, ease: "power2.out" },
-          at + FLIP * 0.2
-        );
-      }
-      const settle = 1.5 + flips * FLIP + 0.1;
-      // the icons fade and the ticker settles into a round purple dot, the twin of the full stop
-      tl.to(icons, { opacity: 0, duration: 0.2, ease: "none" }, settle).to(
-        tile.current,
-        { scale: 0.47, yPercent: 0, duration: 0.7, ease: "elastic.out(1, 0.5)" },
-        settle + 0.05
-      );
-
-      // ── exit: the dot becomes the lens ─────────────────────────────
-      const iris = { grow: 0, hole: 0 };
+      const iris = { hole: 0 };
       let cx = 0;
       let cy = 0;
       let far = 0;
 
-      // 1) the dot breathes in
-      tl.to(tile.current, { scale: 0.8, duration: 0.24, ease: "power2.out" }, settle + 0.72)
-        // 2) purple floods out of the dot and swallows the page
+      // 0) hand the dot over from the CSS animation to GSAP, exactly where the animation left it
+      tl.call(
+        () => {
+          tile.current!.style.animation = "none";
+          gsap.set(tile.current, { scale: 0.47, yPercent: 0, opacity: 1 });
+        },
+        undefined,
+        0
+      )
+        // 1) the dot breathes in
+        .to(tile.current, { scale: 0.8, duration: 0.24, ease: "power2.out" }, 0)
+        // 2) purple floods out of the dot and swallows the page: a circle that only ever scales
         .call(
           () => {
             const bb = tile.current!.getBoundingClientRect();
             cx = bb.left + bb.width / 2;
             cy = bb.top + bb.height / 2;
             far = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy)) + 40;
-            curtain.current!.style.clipPath = `circle(0px at ${cx}px ${cy}px)`;
+            const c = curtain.current!;
+            c.style.width = c.style.height = `${(far * 2).toFixed(0)}px`;
+            c.style.left = `${(cx - far).toFixed(0)}px`;
+            c.style.top = `${(cy - far).toFixed(0)}px`;
+            gsap.set(c, { scale: 0 });
           },
           undefined,
-          settle + 0.9
+          0.18
         )
-        .to(
-          iris,
-          {
-            grow: 1,
-            duration: 0.72,
-            ease: "power3.inOut",
-            onUpdate: () => {
-              curtain.current!.style.clipPath = `circle(${(iris.grow * far).toFixed(1)}px at ${cx}px ${cy}px)`;
-            },
-          },
-          settle + 0.9
-        )
-        // 3) an iris opens from the same point; the site is revealed underneath
+        .to(curtain.current, { scale: 1, duration: 0.72, ease: "power3.inOut" }, 0.18)
+        // 3) the site is revealed underneath
         .call(
           () => {
             markReady();
+            if (handheld) return; // a phone fades the cover away instead (below): a full-screen mask repainted every frame is what made it lag
             const r = root.current!;
             r.style.setProperty("--cx", `${cx}px`);
             r.style.setProperty("--cy", `${cy}px`);
@@ -153,9 +193,12 @@ export function Preloader() {
             r.style.setProperty("mask-image", mask);
           },
           undefined,
-          settle + 1.5
-        )
-        .to(
+          0.78
+        );
+      if (handheld) {
+        tl.to(root.current, { opacity: 0, duration: 0.7, ease: "power2.out" }, 0.83);
+      } else {
+        tl.to(
           iris,
           {
             hole: 1,
@@ -163,8 +206,11 @@ export function Preloader() {
             ease: "expo.inOut",
             onUpdate: () => root.current!.style.setProperty("--r", `${(iris.hole * far).toFixed(1)}px`),
           },
-          settle + 1.5
+          0.78
         );
+      }
+
+      if (!seek) gsap.delayedCall(wait, () => tl.play());
     }, el);
 
     return () => {
@@ -179,33 +225,31 @@ export function Preloader() {
 
   return (
     <div ref={root} id="preloader" aria-hidden="true" className="fixed inset-0 z-[200]">
-      <style>{`
-        .pl-logo{clip-path:inset(-12% 100% -12% 0%)}
-        .pl-stop{transform:scale(0)}
-      `}</style>
+      <style>{CSS}</style>
 
       <div ref={sheet} className="absolute inset-0 grid place-items-center bg-paper px-[var(--pad)] text-ink">
         {/* the real logo: script + it, with the two dots drawn here so they can be round */}
         <div className="relative" style={{ width: "min(80vw, 60rem)", aspectRatio: "1762 / 542" }}>
-          {/* the word is revealed as one piece, a wipe from left to right */}
+          {/* the word shows as a cover slides away to the right: a wipe from left to right */}
           <div className="absolute inset-0 overflow-hidden">
-            <div className="pl-logo absolute inset-0">
+            <div className="absolute inset-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/logo/pl-script.png" alt="" className="absolute left-0 top-0 h-full" style={{ width: `${SCRIPT_W}%` }} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/logo/pl-it.png" alt="" className="absolute top-0 h-full" style={{ left: `${SCRIPT_W - JOIN}%`, width: `${100 - SCRIPT_W}%` }} />
             </div>
+            <div aria-hidden className="pl-cover" />
           </div>
 
           {/* the ticker: a round badge where the dot of the i sits */}
           <div
             ref={tile}
-            className="absolute aspect-square overflow-hidden rounded-full bg-signal opacity-0 shadow-[0_0_0_0.5vw_rgba(106,61,255,0.18)]"
+            className="pl-tile absolute aspect-square overflow-hidden rounded-full bg-signal shadow-[0_0_0_0.5vw_rgba(106,61,255,0.18)]"
             style={{ left: `${70.9 - JOIN}%`, top: "-8.5%", width: "9.4%" }}
           >
-            {ICONS.map((ic) => (
+            {ICONS.map((ic, j) => (
               /* each slot is the FULL badge, so sliding ±100% moves the neighbour completely out of view */
-              <div key={ic.alt} className="pl-icon absolute inset-0 grid place-items-center">
+              <div key={ic.alt} className={`pl-icon pl-ic-${j} absolute inset-0 grid place-items-center`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={ic.src} alt="" className="h-[50%] w-[50%] object-contain" style={{ filter: "brightness(0) invert(1)" }} />
               </div>
@@ -213,12 +257,12 @@ export function Preloader() {
           </div>
 
           {/* the full stop: a round purple dot, the twin of the settled ticker */}
-          <div ref={stop} className="pl-stop absolute aspect-square rounded-full bg-signal" style={{ left: `${95.7 - JOIN}%`, top: "85.9%", width: "4.3%" }} />
+          <div className="pl-stop absolute aspect-square rounded-full bg-signal" style={{ left: `${95.7 - JOIN}%`, top: "85.9%", width: "4.3%" }} />
         </div>
       </div>
 
-      {/* purple flood: clipped to a circle that grows out of the dot */}
-      <div ref={curtain} aria-hidden className="absolute inset-0 bg-signal" style={{ clipPath: "circle(0px at 50% 50%)" }} />
+      {/* purple flood: a circle that grows out of the dot */}
+      <div ref={curtain} aria-hidden className="absolute rounded-full bg-signal will-change-transform" style={{ width: 0, height: 0, transform: "scale(0)" }} />
     </div>
   );
 }

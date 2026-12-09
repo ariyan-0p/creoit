@@ -368,3 +368,8 @@ html.menu-open {
     inset: -9px -6px;
   }
 }
+
+/* the hero lights fade in once the preloader is done */
+@keyframes hero-fade { from { opacity: 0; } to { opacity: 1; } }
+.hero-fade { animation: hero-fade 1.2s ease both; }
+@media (prefers-reduced-motion: reduce) { .hero-fade { animation: none; } }
