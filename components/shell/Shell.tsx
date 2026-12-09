@@ -3,12 +3,11 @@
 import type { ReactNode } from "react";
 import { Preloader } from "./Preloader";
 import { Nav } from "./Nav";
-import { Footer } from "./Footer";
 import { PausePaint } from "./PausePaint";
 
 /**
- * Shell — persistent chrome. <main> sits above a fixed footer and carries a
- * bottom margin equal to the footer's height, so the footer is "uncovered".
+ * Shell — persistent chrome: the preloader, the nav and <main>.
+ * (There is no footer for now. components/shell/Footer.tsx and the --footer-* variables in globals.css are kept for when one returns.)
  */
 export function Shell({ children }: { children: ReactNode }) {
   return (
@@ -17,14 +16,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <Preloader />
       <PausePaint />
       <Nav />
-      <main
-        id="main"
-        className="relative z-10 bg-ink"
-        style={{ marginBottom: "var(--footer-mb)" }}
-      >
+      <main id="main" className="relative z-10 bg-ink">
         {children}
       </main>
-      <Footer />
     </div>
   );
 }
