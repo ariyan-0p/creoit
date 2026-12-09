@@ -12,6 +12,7 @@ import { gsap } from "@/lib/gsap";
 import { CountUp } from "@/components/ui/CountUp";
 import { MandalaFrame } from "@/components/ui/MandalaFrame";
 import { projects } from "@/content/work";
+import { Reels } from "./Reels";
 
 const kalrav = projects[0];
 const FACTS = [
@@ -61,7 +62,7 @@ export function Work() {
       data-nav="light"
       id="work"
       aria-labelledby="work-title"
-      className="relative z-10 bg-paper pb-[clamp(5rem,10vw,9rem)] pt-[clamp(5rem,10vw,9rem)] text-ink"
+      className="relative z-10 bg-paper pt-[clamp(5rem,10vw,9rem)] text-ink"
     >
       <div className="px-[var(--pad)]">
         <div className="mono mb-10 flex items-center justify-between text-ink/55">
@@ -78,7 +79,7 @@ export function Work() {
         <MandalaFrame title="KALRAV" rec={kalrav.projectName} left={kalrav.categories.join(" · ")} right={`Bhopal · ${kalrav.year}`} video={kalrav.videoUrl} poster={kalrav.posterUrl} />
       </Link>
 
-      <div className="px-[var(--pad)]">
+      <div className="px-[var(--pad)] pb-[clamp(5rem,10vw,9rem)]">
         <p className="serif-i mt-10 max-w-[28ch] text-[clamp(1.6rem,3vw,2.8rem)] leading-[1.1]">{kalrav.tagline}</p>
 
         <dl className="wk-facts mt-12 grid gap-x-8 gap-y-10 border-t border-ink/15 pt-10 sm:grid-cols-2 lg:grid-cols-4">
@@ -103,6 +104,9 @@ export function Work() {
           ))}
         </ul>
       </div>
+
+      {/* the reels: vertical films in a showcase of their own, hidden until content/reels.ts has some */}
+      <Reels />
     </section>
   );
 }
