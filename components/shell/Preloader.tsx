@@ -17,8 +17,9 @@
  * Built to stay smooth on a phone while the page is still starting up behind it. Everything up to the exit (the write-on, the dot, the
  * flipping icons) is plain CSS animation of transforms and opacity, which runs on the graphics chip from the very first paint, so the page
  * hydrating and setting itself up cannot make it stutter. The exit (the flood, then the reveal) is driven by GSAP and starts when that CSS
- * sequence ends, by which time the page is quiet again. The flood is a circle that scales (no repaint); on a phone the reveal is a fade, on a
- * desktop it is the iris mask.
+ * sequence ends, by which time the page is quiet again. The flood is a circle that scales (no repaint). The iris that follows is the same
+ * on every device: on a desktop it is a mask, on a phone it is a small canvas (purple with a round hole that grows), because a full-screen
+ * CSS mask repainted every frame is what made a phone lag.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -104,11 +105,28 @@ const CSS = `
   }
 `;
 
+/** purple everywhere except a round hole of radius r at (cx, cy) */
+function drawIris(cv: HTMLCanvasElement, cx: number, cy: number, r: number) {
+  const g = cv.getContext("2d");
+  if (!g) return;
+  g.globalCompositeOperation = "source-over";
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.fillStyle = "#6a3dff";
+  g.fillRect(0, 0, cv.width, cv.height);
+  if (r > 0) {
+    g.globalCompositeOperation = "destination-out";
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
 export function Preloader() {
   const root = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const curtain = useRef<HTMLDivElement>(null);
   const tile = useRef<HTMLDivElement>(null);
+  const iris = useRef<HTMLCanvasElement>(null);
   const [gone, setGone] = useState(false);
   const lenis = useLenis();
 
@@ -146,7 +164,7 @@ export function Preloader() {
       const tl = gsap.timeline({ defaults: { ease: "power3.out" }, onComplete: finish, paused: true });
       if (seek) (window as unknown as { __plTl?: gsap.core.Timeline }).__plTl = tl; // dev-only: ?plseek holds the exit so it can be stepped through
 
-      const iris = { hole: 0 };
+      const hole = { v: 0 };
       let cx = 0;
       let cy = 0;
       let far = 0;
@@ -183,7 +201,17 @@ export function Preloader() {
         .call(
           () => {
             markReady();
-            if (handheld) return; // a phone fades the cover away instead (below): a full-screen mask repainted every frame is what made it lag
+            if (handheld) {
+              // the page is fully covered by purple now: swap the white sheet and the flood for one canvas of purple with a hole in it
+              const cv = iris.current!;
+              cv.width = window.innerWidth;
+              cv.height = window.innerHeight;
+              drawIris(cv, cx, cy, 0);
+              cv.style.display = "block";
+              sheet.current!.style.visibility = "hidden";
+              curtain.current!.style.visibility = "hidden";
+              return;
+            }
             const r = root.current!;
             r.style.setProperty("--cx", `${cx}px`);
             r.style.setProperty("--cy", `${cy}px`);
@@ -195,20 +223,20 @@ export function Preloader() {
           undefined,
           0.78
         );
-      if (handheld) {
-        tl.to(root.current, { opacity: 0, duration: 0.7, ease: "power2.out" }, 0.83);
-      } else {
-        tl.to(
-          iris,
-          {
-            hole: 1,
-            duration: 1.05,
-            ease: "expo.inOut",
-            onUpdate: () => root.current!.style.setProperty("--r", `${(iris.hole * far).toFixed(1)}px`),
+      // 4) the iris opens from the same point and the site shows through it
+      tl.to(
+        hole,
+        {
+          v: 1,
+          duration: 1.05,
+          ease: "expo.inOut",
+          onUpdate: () => {
+            if (handheld) drawIris(iris.current!, cx, cy, hole.v * far);
+            else root.current!.style.setProperty("--r", `${(hole.v * far).toFixed(1)}px`);
           },
-          0.78
-        );
-      }
+        },
+        0.78
+      );
 
       if (!seek) gsap.delayedCall(wait, () => tl.play());
     }, el);
@@ -260,6 +288,9 @@ export function Preloader() {
           <div className="pl-stop absolute aspect-square rounded-full bg-signal" style={{ left: `${95.7 - JOIN}%`, top: "85.9%", width: "4.3%" }} />
         </div>
       </div>
+
+      {/* a phone's iris: purple with a round hole that grows (drawn on a canvas; shown only for the reveal) */}
+      <canvas ref={iris} aria-hidden className="absolute inset-0 hidden h-full w-full" />
 
       {/* purple flood: a circle that grows out of the dot */}
       <div ref={curtain} aria-hidden className="absolute rounded-full bg-signal will-change-transform" style={{ width: 0, height: 0, transform: "scale(0)" }} />

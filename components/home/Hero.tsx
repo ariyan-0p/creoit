@@ -22,7 +22,7 @@ function AfterReady({ children }: { children: ReactNode }) {
   useEffect(() => {
     let t = 0;
     const off = onReady(() => {
-      t = window.setTimeout(() => setOn(true), 700); // a moment after the reveal, so starting WebGL does not land on the same frame
+      t = window.setTimeout(() => setOn(true), 250); // just after the reveal begins, so the lights are there as the iris opens
     });
     return () => {
       off();
