@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Reels — "Press play." The vertical (9:16) films, shown the way they were made to be watched.
+ * Reels — the "Selected work" showcase: the vertical (9:16) films, shown the way they were made to be watched.
  *
  * Desktop: the screen holds while scrolling turns an arc of reels; the one in the middle plays (muted) inside a viewfinder with REC
  * and a running timecode, the rest lean away. Phone: the same, as a swipe row. Tap or click the middle reel to open the full-screen
@@ -11,6 +11,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { useLenis } from "@/providers/SmoothScrollProvider";
@@ -525,7 +526,7 @@ export function Reels() {
   const live = autoplay && inView && open === null;
 
   return (
-    <section ref={root} id="reels" aria-label="Reels" data-nav="dark" className="relative mt-[clamp(4rem,8vw,7rem)] overflow-clip rounded-t-[2rem] bg-ink text-paper">
+    <section ref={root} id="reels" aria-labelledby="work-title" data-nav="dark" className="relative overflow-clip bg-ink text-paper">
       <style>{`
         .rl-d{display:none}
         @media ${DESK}{.rl-d{display:block}.rl-m{display:none}}
@@ -544,13 +545,15 @@ export function Reels() {
       <div aria-hidden className="pointer-events-none absolute -left-[15%] top-[10%] h-[34rem] w-[34rem] [background:radial-gradient(closest-side,rgba(106,61,255,0.32),transparent)]" />
       <div aria-hidden className="pointer-events-none absolute -right-[15%] bottom-[5%] h-[30rem] w-[30rem] [background:radial-gradient(closest-side,rgba(164,139,255,0.2),transparent)]" />
 
-      <div className="relative px-[var(--pad)] pt-[clamp(4rem,8vw,7rem)]">
-        <p className="mono mb-6 flex items-center justify-between text-paper/55">
-          <span>[ 04b ] Reels</span>
-          <span className="hidden sm:block">{n} films · made vertical</span>
+      <div className="relative px-[var(--pad)] pt-[clamp(5rem,10vw,9rem)]">
+        <p className="mono mb-10 flex items-center justify-between text-paper/55">
+          <span>[ 04 ] Selected work</span>
+          <Link href="/work" className="u-link">
+            All work →
+          </Link>
         </p>
-        <h2 className="display max-w-[14ch] text-[clamp(2.4rem,6.6vw,7rem)] leading-[0.96]">
-          Press <span className="serif-i text-[1.08em] text-lilac">play.</span>
+        <h2 id="work-title" className="display max-w-[16ch] text-[clamp(2.4rem,7.4vw,8.4rem)] leading-[0.98]">
+          Some things we&apos;ve been <span className="serif-i text-[1.08em] text-lilac">busy</span> making.
         </h2>
         <p className="mt-5 max-w-[30rem] text-[1rem] leading-snug text-paper/65">Vertical films from our work, cut for the phone in your hand. Tap the one in the middle to watch it with sound.</p>
       </div>
