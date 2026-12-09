@@ -54,10 +54,10 @@ function Tile({ c, i, n, fill }: { c: Client; i: number; n: number; fill?: boole
         {c.year && <span className="mono text-[0.62rem] opacity-55">{c.year}</span>}
       </span>
 
-      <span className="relative z-10 my-auto flex items-center justify-center py-3">
+      <span className={`relative z-10 my-auto flex items-center justify-center py-3 ${c.logo ? "mix-blend-multiply" : ""}`}>
         {c.logo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={c.logo} alt={c.name} width={c.logoWidth} height={c.logoHeight} loading="lazy" decoding="async" className="max-h-[3.2rem] w-auto max-w-[75%] object-contain" />
+          <img src={c.logo} alt={c.name} width={c.logoWidth} height={c.logoHeight} loading="lazy" decoding="async" className={`w-auto max-w-[80%] object-contain ${fill ? "max-h-[5rem] md:max-h-[8.5rem]" : "max-h-[4.2rem]"}`} />
         ) : (
           <span className="display text-center text-[clamp(1.5rem,2.4vw,2.4rem)] leading-[1]">{c.name}</span>
         )}
