@@ -25,7 +25,7 @@ tar czf - \
 
 echo "▸ building on the server and reloading…"
 "${SSH[@]}" "$USER_AT" 'cd /var/www/creoit \
-  && export NEXT_TELEMETRY_DISABLED=1 \
+  && export NEXT_TELEMETRY_DISABLED=1 BRANDS_API_URL=http://127.0.0.1:4000 \
   && npm ci --no-audit --no-fund >/dev/null \
   && npm run build >/dev/null \
   && pm2 startOrReload deploy/ecosystem.config.cjs --update-env \
