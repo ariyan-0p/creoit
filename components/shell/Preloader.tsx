@@ -259,7 +259,7 @@ export function Preloader() {
 
       <div ref={sheet} className="absolute inset-0 grid place-items-center bg-paper px-[var(--pad)] text-ink">
         {/* the real logo: script + it, with the two dots drawn here so they can be round */}
-        <div className="relative w-[min(92vw,60rem)] md:w-[min(80vw,60rem)]" style={{ aspectRatio: "1762 / 542" }}>
+        <div className="relative w-[min(76vw,60rem)] md:w-[min(80vw,60rem)]" style={{ aspectRatio: "1762 / 542" }}>
           {/* the word shows as a cover slides away to the right: a wipe from left to right */}
           <div className="absolute inset-0 overflow-hidden">
             <div className="absolute inset-0">
